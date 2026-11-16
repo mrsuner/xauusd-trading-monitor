@@ -236,7 +236,7 @@ updated_at
 
 ### 8.2 PostgreSQL LISTEN/NOTIFY
 
-在 `raw_items` insert 後觸發：
+Migration `0001` 在 `raw_items` insert 後已觸發：
 
 ```text
 NOTIFY raw_item_created, payload = raw_item_id
@@ -252,12 +252,14 @@ NOTIFY raw_item_created, payload = raw_item_id
 - `NOTIFY` 本身不是可靠 queue。
 - consumer 斷線期間可能錯過通知。
 
-建議用法：
+目前 `normalizer-classifier` 仍輪詢 `raw_item_processing`，沒有使用 `LISTEN`。若要加入即時喚醒，可評估：
 
 ```text
 processing table 作為可靠狀態
 LISTEN/NOTIFY 作為即時喚醒訊號
 ```
+
+這是待評估方案，不是目前的 runtime 行為；見 [處理喚醒方式備忘](./processing-wakeup-evaluation.md)。
 
 ### 8.3 Redis queue
 

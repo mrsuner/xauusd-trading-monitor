@@ -75,6 +75,7 @@ export type Source = {
   alert_rate_limit_per_hour?: number | null;
   alert_cooldown_minutes?: number | null;
   enabled: boolean;
+  source_config?: Record<string, unknown>;
   archived_at?: string | null;
   created_at: string;
   updated_at: string;

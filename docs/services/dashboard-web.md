@@ -14,14 +14,14 @@ V1 的 `dashboard-web` 不是交易下單介面，也不是行情預測介面。
 
 ## 2. V1 目標
 
-- 提供新聞消息層的 read-only dashboard。
+- 提供新聞消息層的操作 dashboard；查詢頁面以唯讀為主，`/sources` 已支援新增、編輯、啟停與封存。
 - 支援 Live Timeline 查看最新 raw items、processed items 與 events。
 - 支援 S / A 級事件列表。
 - 支援單一事件 detail view，包含來源、摘要、模型輸出、claim 與 alert 狀態。
 - 支援 sources 與 source health 檢查。
 - 支援 processing failed / pending 任務排障。
 - 支援 alerts delivery 狀態檢查。
-- 為後續 source 管理 UI 保留路由與元件邊界。
+- 提供 source 管理 UI，並在編輯時保留既有 `source_config`。
 
 ## 3. 非目標
 
@@ -51,7 +51,7 @@ V1 不包含：
 
 ## 5. API 依賴
 
-`dashboard-web` 只透過 `dashboard-api` 讀取資料。V1 不直接連 PostgreSQL。
+`dashboard-web` 只透過 `dashboard-api` 讀寫 source registry 和讀取其他資料，不直接連 PostgreSQL。
 
 目前前端已建立 API integration：
 
@@ -75,14 +75,17 @@ GET /alerts
 GET /stats/overview
 ```
 
-後續 source 管理需要：
+已實作的 source 管理 API：
 
 ```text
 POST /sources
 PATCH /sources/{source_id}
-POST /sources/{source_id}/test
-POST /sources/{source_id}/backfill
+POST /sources/{source_id}/enable
+POST /sources/{source_id}/disable
+POST /sources/{source_id}/archive
 ```
+
+`test` / `backfill` action 尚未實作，屬 §13 的後續評估項。
 
 ## 6. V1 頁面範圍
 
@@ -466,7 +469,7 @@ V1 HomeLab 內網部署可先使用簡單 API token。
 - 透過 `DASHBOARD_API_BASE_URL` 指向 `dashboard-api`。
 - 透過 `DASHBOARD_API_TOKEN` 或 reverse proxy 注入 auth header。
 - 不在 repo 中保存 production token。
-- 不在 browser local storage 保存高權限 secret；若 V1 只做 read-only，可接受短期 token。
+- 不在 browser local storage 保存高權限 secret；目前 source 管理包含寫入操作，token 權限須涵蓋這些 API。
 
 後續公開網路或 Tailscale 外部存取時，應加入：
 

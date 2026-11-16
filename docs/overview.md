@@ -117,7 +117,7 @@ Collectors
   ↓
 raw_items
   ↓
-PostgreSQL LISTEN/NOTIFY
+raw_item_processing（PostgreSQL polling）
   ↓
 normalizer-classifier
   ↓
@@ -142,7 +142,7 @@ event-router
 - `event_claims` 保存不同來源對同一事件的說法，用於衝突識別。
 - `event-router` 負責出口路由判斷，寫入私人通知 queue 與公共發布 outbox。
 - `alert-dispatcher` 與各 publisher 只負責 delivery，不再判斷事件應送往哪裡。
-- `NOTIFY` 只傳 ID，不傳完整消息內容。
+- `normalizer-classifier` 目前輪詢 `raw_item_processing`；`raw_items` 的 insert trigger 會發出只含 ID 的 `NOTIFY`，但 worker 尚未使用它喚醒。後續取捨見 [處理喚醒方式備忘](./processing-wakeup-evaluation.md)。
 - Redis 與 RabbitMQ 暫不作為 MVP 的可靠事件總線。
 
 ## 6. 服務拆分
