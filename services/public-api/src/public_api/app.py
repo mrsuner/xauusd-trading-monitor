@@ -70,7 +70,7 @@ def create_app() -> FastAPI:
         code = "not_found" if exc.status_code == status.HTTP_404_NOT_FOUND else "invalid_request"
         if exc.status_code in (status.HTTP_401_UNAUTHORIZED, status.HTTP_403_FORBIDDEN):
             code = "unauthorized"
-        if exc.status_code == status.HTTP_413_REQUEST_ENTITY_TOO_LARGE:
+        if exc.status_code == status.HTTP_413_CONTENT_TOO_LARGE:
             code = "payload_too_large"
         return error_response(code, str(exc.detail), exc.status_code)
 
@@ -107,12 +107,14 @@ def create_app() -> FastAPI:
         body = await request.body()
         settings: Settings = request.app.state.settings
         if len(body) > settings.ingest_max_body_bytes:
-            raise HTTPException(status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE, detail="Payload too large")
+            raise HTTPException(status_code=status.HTTP_413_CONTENT_TOO_LARGE, detail="Payload too large")
 
         try:
             body_obj = json.loads(body)
+            if not isinstance(body_obj, dict):
+                raise ValueError("JSON body must be an object")
             idempotency_key = str(body_obj.get("idempotency_key") or idempotency_header or "")
-        except json.JSONDecodeError:
+        except (json.JSONDecodeError, ValueError):
             idempotency_key = idempotency_header or None
             await repository.record_rejected_ingest(
                 raw_body=body,
@@ -178,12 +180,14 @@ def create_app() -> FastAPI:
         body = await request.body()
         settings: Settings = request.app.state.settings
         if len(body) > settings.ingest_max_body_bytes:
-            raise HTTPException(status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE, detail="Payload too large")
+            raise HTTPException(status_code=status.HTTP_413_CONTENT_TOO_LARGE, detail="Payload too large")
 
         try:
             body_obj = json.loads(body)
+            if not isinstance(body_obj, dict):
+                raise ValueError("JSON body must be an object")
             idempotency_key = str(body_obj.get("idempotency_key") or idempotency_header or "")
-        except json.JSONDecodeError:
+        except (json.JSONDecodeError, ValueError):
             idempotency_key = idempotency_header or None
             await repository.record_rejected_ingest(
                 raw_body=body,
@@ -282,11 +286,13 @@ def create_app() -> FastAPI:
         body = await request.body()
         settings: Settings = request.app.state.settings
         if len(body) > settings.ingest_max_body_bytes:
-            raise HTTPException(status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE, detail="Payload too large")
+            raise HTTPException(status_code=status.HTTP_413_CONTENT_TOO_LARGE, detail="Payload too large")
         try:
             body_obj = json.loads(body)
+            if not isinstance(body_obj, dict):
+                raise ValueError("JSON body must be an object")
             idempotency_key = str(body_obj.get("idempotency_key") or idempotency_header or "")
-        except json.JSONDecodeError:
+        except (json.JSONDecodeError, ValueError):
             await repository.record_rejected_ingest(
                 raw_body=body,
                 key_id=xer_key_id,
@@ -364,11 +370,13 @@ def create_app() -> FastAPI:
         body = await request.body()
         settings: Settings = request.app.state.settings
         if len(body) > settings.ingest_max_body_bytes:
-            raise HTTPException(status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE, detail="Payload too large")
+            raise HTTPException(status_code=status.HTTP_413_CONTENT_TOO_LARGE, detail="Payload too large")
         try:
             body_obj = json.loads(body)
+            if not isinstance(body_obj, dict):
+                raise ValueError("JSON body must be an object")
             idempotency_key = str(body_obj.get("idempotency_key") or idempotency_header or "")
-        except json.JSONDecodeError:
+        except (json.JSONDecodeError, ValueError):
             await repository.record_rejected_ingest(
                 raw_body=body,
                 key_id=xer_key_id,

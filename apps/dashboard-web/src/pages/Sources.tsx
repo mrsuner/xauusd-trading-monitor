@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useId, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../api/client";
@@ -94,7 +94,7 @@ function formFromSource(source: Source): SourceFormState {
     alert_rate_limit_per_hour: source.alert_rate_limit_per_hour ?? null,
     alert_cooldown_minutes: source.alert_cooldown_minutes ?? null,
     enabled: source.enabled,
-    source_config: {}
+    source_config: source.source_config ?? {}
   };
 }
 
@@ -109,8 +109,8 @@ function payloadFromForm(form: SourceFormState): SourcePayload {
   };
 }
 
-function FieldLabel({ children }: { children: string }) {
-  return <label className="label py-1 text-xs font-medium text-base-content/70">{children}</label>;
+function FieldLabel({ children, htmlFor }: { children: string; htmlFor?: string }) {
+  return <label className="label py-1 text-xs font-medium text-base-content/70" htmlFor={htmlFor}>{children}</label>;
 }
 
 function SelectField({
@@ -124,10 +124,11 @@ function SelectField({
   options: string[];
   onChange: (value: string) => void;
 }) {
+  const id = useId();
   return (
     <div>
-      <FieldLabel>{label}</FieldLabel>
-      <select className="select select-bordered select-sm w-full" value={value} onChange={(event) => onChange(event.target.value)}>
+      <FieldLabel htmlFor={id}>{label}</FieldLabel>
+      <select id={id} className="select select-bordered select-sm w-full" value={value} onChange={(event) => onChange(event.target.value)}>
         {options.map((option) => (
           <option key={option} value={option}>
             {option}
@@ -193,15 +194,19 @@ function SourceModal({
   setForm: (form: SourceFormState) => void;
 }) {
   const { t } = useTranslation();
+  const nameId = useId();
+  const handleId = useId();
+  const stanceId = useId();
+  const titleId = useId();
   const title = mode === "create" ? t("sources.addSource") : t("sources.editSource");
   const set = <K extends keyof SourceFormState>(key: K, value: SourceFormState[K]) => setForm({ ...form, [key]: value });
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/35 p-3">
-      <div className="max-h-[92vh] w-full max-w-5xl overflow-y-auto rounded border border-base-300 bg-base-100 shadow-xl">
+      <div role="dialog" aria-modal="true" aria-labelledby={titleId} className="max-h-[92vh] w-full max-w-5xl overflow-y-auto rounded border border-base-300 bg-base-100 shadow-xl">
         <div className="sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-base-300 bg-base-100 px-4 py-3">
           <div>
-            <h2 className="text-lg font-semibold">{title}</h2>
+            <h2 id={titleId} className="text-lg font-semibold">{title}</h2>
             <p className="text-xs text-base-content/55">{t("sources.modalSubtitle")}</p>
           </div>
           <button className="btn btn-ghost btn-sm" type="button" onClick={onClose}>
@@ -216,12 +221,12 @@ function SourceModal({
             <h3 className="mb-2 text-sm font-semibold">{t("sources.section.identity")}</h3>
             <div className="grid gap-3 lg:grid-cols-2">
               <div>
-                <FieldLabel>{t("sources.field.name")}</FieldLabel>
-                <input className="input input-bordered input-sm w-full" value={form.name} onChange={(event) => set("name", event.target.value)} />
+                <FieldLabel htmlFor={nameId}>{t("sources.field.name")}</FieldLabel>
+                <input id={nameId} className="input input-bordered input-sm w-full" value={form.name} onChange={(event) => set("name", event.target.value)} />
               </div>
               <div>
-                <FieldLabel>{t("sources.field.handleOrUrl")}</FieldLabel>
-                <input className="input input-bordered input-sm w-full" value={form.handle_or_url} onChange={(event) => set("handle_or_url", event.target.value)} />
+                <FieldLabel htmlFor={handleId}>{t("sources.field.handleOrUrl")}</FieldLabel>
+                <input id={handleId} className="input input-bordered input-sm w-full" value={form.handle_or_url} onChange={(event) => set("handle_or_url", event.target.value)} />
               </div>
               <SelectField label={t("sources.field.sourceType")} value={form.source_type} options={SOURCE_TYPES} onChange={(value) => set("source_type", value)} />
               <SelectField label={t("sources.field.sourceGroup")} value={form.source_group} options={SOURCE_GROUPS} onChange={(value) => set("source_group", value)} />
@@ -229,8 +234,8 @@ function SourceModal({
               <SelectField label={t("sources.field.language")} value={form.language ?? "unknown"} options={LANGUAGES} onChange={(value) => set("language", value)} />
               <SelectField label={t("sources.field.priority")} value={form.priority} options={PRIORITIES} onChange={(value) => set("priority", value)} />
               <div>
-                <FieldLabel>{t("sources.field.stance")}</FieldLabel>
-                <input className="input input-bordered input-sm w-full" value={form.stance ?? ""} onChange={(event) => set("stance", event.target.value)} />
+                <FieldLabel htmlFor={stanceId}>{t("sources.field.stance")}</FieldLabel>
+                <input id={stanceId} className="input input-bordered input-sm w-full" value={form.stance ?? ""} onChange={(event) => set("stance", event.target.value)} />
               </div>
             </div>
           </section>

@@ -136,7 +136,7 @@ alert-dispatcher / telegram-channel-publisher   (僅投遞,服務本身不改)
 
 ### 6.3 event-router 的一行排除
 
-`event-router` 的 `unrouted_event_ids`(`db.py`)目前**不依 `event_type` 過濾**,會撈走每一筆未路由 event。為避免它把 anomaly 也跑一次新聞路由(並可能與我們直接寫入的 `public_outbox` 在 `unique(event_id)` 上衝突),在其 WHERE 子句加入:
+`event-router` 的 `unrouted_event_ids`（`db.py`）已依 `event_type` 排除 anomaly，避免再次套用新聞路由，或與 consumer 寫入的 `public_outbox` 發生衝突。現行 WHERE 條件為：
 
 ```sql
 and e.event_type <> 'market_anomaly'

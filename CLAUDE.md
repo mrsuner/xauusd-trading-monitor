@@ -23,7 +23,7 @@ Promotion always flows **feature → `develop` → `main`**. `main` is the **rel
 
 ## Architecture
 
-Monorepo of independent Python backend services + one React frontend, coordinated through a single PostgreSQL database. **PostgreSQL is the source of truth**; there is no message broker. Services communicate by writing rows and polling a work queue.
+Monorepo of independent Python backend services, a Laravel notification service, and two React frontends (`dashboard-web` and `public-web`). **PostgreSQL is the source of truth** for the private news pipeline; there is no message broker. Private pipeline services communicate by writing rows and polling work queues. The public API has its own database.
 
 Data flow (V1):
 ```
@@ -46,7 +46,7 @@ The flow is `events → event-router → alerts / public_outbox → alert-dispat
 Route keys + enable defaults (`event-router/settings.py`): `private.telegram`, `private.pushover`, `public.telegram_channel` are **on**; `public.website`, `public.x` are **off** (V2). Each route has an env-tunable score threshold (e.g. `PRIVATE_TELEGRAM_ROUTE_SCORE_THRESHOLD=45`, S-events `=35`; pushover `=85`; public telegram `=65`). Backfill events (created before service start) are skipped for non-telegram routes per `EVENT_ROUTER_BACKFILL_MODE` (default `telegram_only`). Source rate-limit / cooldown is enforced via `db.alert_channel_stats`. Deterministic message text (no AI) is built in `event-router/message.py`; publishers do final platform packaging only. Spec detail in `docs/services/event-router.md`.
 
 Key architectural facts:
-- **Work queue, not pub/sub.** `normalizer-classifier` claims tasks from `raw_item_processing` using `SELECT ... FOR UPDATE SKIP LOCKED`, so multiple workers/concurrency are safe. Each task carries `status / attempt_count / next_retry_at / locked_by / locked_at / error_message` for crash recovery. See `services/normalizer-classifier/src/normalizer_classifier/worker.py` and `db.py`.
+- **Work queue, not pub/sub.** `normalizer-classifier` claims tasks from `raw_item_processing` using `SELECT ... FOR UPDATE SKIP LOCKED`, so multiple workers/concurrency are safe. Each task carries `status / attempt_count / next_retry_at / locked_by / locked_at / error_message` for crash recovery. Migration `0001` also emits `raw_item_created` via `pg_notify`, but the worker currently polls rather than listening to it. See `services/normalizer-classifier/src/normalizer_classifier/worker.py` and `db.py`.
 - **Collectors don't judge.** Collectors only write `raw_items` / `source_health` and enqueue processing rows. All classification, relevance scoring, summarization, and claim direction is done by `normalizer-classifier`.
 - **Rules-first, AI-assist.** Relevance/severity start from an explainable prefilter (keyword/actor/source-priority scoring in `normalization.py`); only items passing the prefilter are sent to a model. Severity is S/A/B/C.
 - **No shared code yet.** Despite `packages/py-shared/` and `docs/project-structure.md`, that package is currently empty (`.gitkeep` only). **Each service vendors its own `models.py`, `db.py`, `settings.py`.** When editing shared-looking concepts (e.g. `SourceMetadata`, `RawItem`), changes do **not** propagate across services automatically — update each service that needs it.
@@ -111,7 +111,11 @@ cd apps/dashboard-web
 npm run dev        # vite dev server (also started by `make dev`)
 npm run build      # tsc -b && vite build
 npm run typecheck  # tsc -b
+npm test           # source-management component journey (Vitest + Testing Library)
+npm run test:e2e   # Playwright; requires E2E_BASE_URL for a managed frontend test server
 ```
+
+`apps/public-web` also has `npm test` and `npm run test:e2e`. Both E2E suites mock API responses in the browser and require `E2E_BASE_URL`; start their Vite servers through the local development runtime policy.
 
 ## Deployment
 
