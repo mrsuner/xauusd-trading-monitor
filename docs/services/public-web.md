@@ -515,3 +515,19 @@ window.__TICKBASE_NEWS_CONFIG__ = {
   PUBLIC_WEB_DEMO: false
 };
 ```
+
+## 14. 依賴安全：Firebase 傳遞 gRPC 告警
+
+`npm audit` 曾對 `firebase` 回報 4 個 high，來源是 `firebase → @firebase/firestore → @grpc/grpc-js@1.9.16`。兩個 advisory（`GHSA-m9gg-hp2v-232j` / CVE-2026-101916、`GHSA-f596-whhp-79r4` / CVE-2026-101915）的觸發條件都要求**以 grpc-js 執行 server** 並使用 `getAuthContext` 或讓 method handler 拋錯；本專案沒有這種用法，瀏覽器 bundle 內也不含 grpc、webchannel 或 proto-loader（`dist` 只殘留 `@firebase/app` 的套件名稱常數字串）。
+
+採用「依賴最小化」而非 override 或例外：`apps/public-web` 直接依賴 `@firebase/app` 與 `@firebase/messaging`，不再安裝 `firebase` meta-package。刪除 meta-package 後 `@firebase/firestore`、`firestore-compat` 與整個 grpc 子樹都不再進樹，`npm audit` 為 0；這不是覆寫版本，所以沒有偏離上游宣告範圍。
+
+- `firebase/messaging` 的入口只是 `export * from '@firebase/messaging'`，`firebase/app` 同理，因此行為不變；鎖定的 `0.16.2` / `0.13.3` 正是 `firebase@12.19.0` 原本解析到的版本。
+- `@firebase/messaging` 匯入時會自行註冊 component（`registerMessagingInWindow`），不需要額外初始化呼叫。
+- 這兩個版本刻意精確鎖定（不加 `^`），因為要與 `public/firebase-messaging-sw.js` 的 CDN compat 版本（目前 `12.19.0`）保持同世代。
+
+維護規則：
+
+- 升級 Firebase 相關套件時，同步升級 `public/firebase-messaging-sw.js` 的 CDN 版本，並重跑 `npm audit` 與 `npm test`、`npm run build`、`npx playwright test`。
+- 若未來需要 Firestore、Auth 或 Analytics，`firebase` meta-package 會重新變成必要依賴；屆時先確認 `@grpc/grpc-js` 是否已離開受影響範圍（目前最新 `@firebase/firestore` 4.20.0 仍釘 `~1.9.0`），再決定升級、override 或撰寫有範圍的例外。
+- 追蹤上游：firebase/firebase-js-sdk#10400（Firestore 的 grpc-js pin）。

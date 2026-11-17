@@ -31,6 +31,9 @@ dist/
 build/
 *.tsbuildinfo
 
+# Agent scratch space
+.agent-tmp/
+
 # OS / editor
 .DS_Store
 .idea/
