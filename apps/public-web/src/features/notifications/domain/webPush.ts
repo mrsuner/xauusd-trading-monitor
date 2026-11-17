@@ -1,5 +1,10 @@
-import { initializeApp, getApps } from "firebase/app";
-import { deleteToken, getMessaging, getToken, isSupported, onMessage } from "firebase/messaging";
+// Import the messaging packages directly instead of the `firebase` meta-package:
+// the meta-package always installs Firestore, whose Node transport pins
+// vulnerable @grpc/grpc-js. These are the exact versions `firebase@12.19.0`
+// resolves, so behavior is unchanged. Keep them aligned with the compat bundle
+// served by public/firebase-messaging-sw.js.
+import { initializeApp, getApps } from "@firebase/app";
+import { deleteToken, getMessaging, getToken, isSupported, onMessage } from "@firebase/messaging";
 import { accountRequest } from "../../account/domain/api";
 
 const storageKey = "tickbase-news-web-push";
