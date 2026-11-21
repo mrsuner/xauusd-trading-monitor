@@ -1,3 +1,5 @@
+> **已過期（2026-11-21）：** vps82（51.79.161.82）已於 2026-11-21 整併到 vps169（15.235.166.169），本文僅保留為歷史記錄；現行部署見 [現行部署文件](vps-deployment.md)。
+
 > Superseded for VPS82 shared infrastructure on2026-10-17. Historical evidence only.
 > Do not execute the dedicated PostgreSQL/Redis deployment or old update procedure.
 > Current authority: [VPS deployment](vps-deployment.md).

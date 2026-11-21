@@ -10,7 +10,7 @@ The [dedicated82 runbook](vps-deployment-dedicated82-historical.md) is historica
 ## Deployment coordinates
 
 - Local authority: `infra/docker-compose.shared82.yml`, `infra/scripts/shared82.py`.
-- VPS: `ubuntu@51.79.161.82:/home/ubuntu/thetickbase-infra/xauusd-trading-monitor/infra`.
+- VPS: `ubuntu@15.235.166.169:/home/ubuntu/thetickbase-infra/xauusd-trading-monitor/infra`.
 - New project: `xauusd-shared82`, four runtime services: public-api,
   notification-api, notification-horizon, notification-scheduler.
 - Shared PostgreSQL18.6: `shared-postgres:5432/xauusd_public` over
