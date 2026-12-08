@@ -7,5 +7,7 @@ window.__TICKBASE_NEWS_CONFIG__ = {
   // Per-language support links: comma-separated "lang=url" pairs.
   // Languages without an entry fall back to the default Ko-fi link.
   PUBLIC_SUPPORT_URLS: "en=https://ko-fi.com/alphablue,zh-Hant=https://ko-fi.com/alphablue",
-  PUBLIC_GA_MEASUREMENT_ID: "G-HCSB9MNJ2F"
+  PUBLIC_GA_MEASUREMENT_ID: "G-HCSB9MNJ2F",
+  // Paid News features (subscription UI, digests, push settings). Off unless "true".
+  PUBLIC_NEWS_SUBSCRIPTION_ENABLED: ""
 };
