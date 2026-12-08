@@ -13,6 +13,7 @@ import {
 import { ReactNode, useEffect, useRef, useState } from "react";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { accountDashboardUrl } from "../config/account";
+import { isNewsSubscriptionEnabled } from "../config/features";
 import { AccountApiError } from "../features/account/domain/api";
 import { useAccountSession, useLogout } from "../features/account/domain/queries";
 import { refreshCurrentBrowser } from "../features/notifications/domain/webPush";
@@ -46,6 +47,7 @@ export function Layout() {
   }, [location.pathname, location.search]);
 
   useEffect(() => {
+    if (!isNewsSubscriptionEnabled()) return;
     if (session.data?.user.id) void refreshCurrentBrowser(session.data.user.id).catch(() => undefined);
   }, [session.data?.user.id]);
 
@@ -215,6 +217,7 @@ function AccountControl() {
 
   const { user, news } = session.data;
   const initials = getInitials(user.name, user.email);
+  const subscriptionEnabled = isNewsSubscriptionEnabled();
   return (
     <MenuPopover
       align="end"
@@ -238,9 +241,11 @@ function AccountControl() {
                 <p className="truncate font-semibold">{user.name}</p>
                 <p className="mt-0.5 truncate text-xs text-base-content/55">{user.email}</p>
               </div>
-              <span className={`badge badge-sm ${news.accessAllowed ? "badge-primary" : "badge-ghost"}`}>
-                {news.accessAllowed ? t.account.newsPro : t.account.free}
-              </span>
+              {subscriptionEnabled && (
+                <span className={`badge badge-sm ${news.accessAllowed ? "badge-primary" : "badge-ghost"}`}>
+                  {news.accessAllowed ? t.account.newsPro : t.account.free}
+                </span>
+              )}
             </div>
           </div>
           <ul className="menu border-t border-base-300/60 pt-2">
@@ -249,24 +254,28 @@ function AccountControl() {
                 <Settings2 className="h-4 w-4" />{t.nav.readerPreferences}
               </Link>
             </li>
-            <li>
-              <Link to={to("/digests")} onClick={close}>
-                <BookOpen className="h-4 w-4" />{t.nav.digests}
-                {!news.accessAllowed && <span className="badge badge-ghost badge-xs ml-auto">PRO</span>}
-              </Link>
-            </li>
-            <li>
-              <Link to={to("/notifications")} onClick={close}>
-                <Bell className="h-4 w-4" />{t.nav.notifications}
-                {!news.accessAllowed && <span className="badge badge-ghost badge-xs ml-auto">PRO</span>}
-              </Link>
-            </li>
-            {accountDashboardUrl && (
-              <li>
-                <a href={accountDashboardUrl} target="_blank" rel="noreferrer" onClick={close}>
-                  {t.account.accountSubscription}<ExternalLink className="ml-auto h-4 w-4" />
-                </a>
-              </li>
+            {subscriptionEnabled && (
+              <>
+                <li>
+                  <Link to={to("/digests")} onClick={close}>
+                    <BookOpen className="h-4 w-4" />{t.nav.digests}
+                    {!news.accessAllowed && <span className="badge badge-ghost badge-xs ml-auto">PRO</span>}
+                  </Link>
+                </li>
+                <li>
+                  <Link to={to("/notifications")} onClick={close}>
+                    <Bell className="h-4 w-4" />{t.nav.notifications}
+                    {!news.accessAllowed && <span className="badge badge-ghost badge-xs ml-auto">PRO</span>}
+                  </Link>
+                </li>
+                {accountDashboardUrl && (
+                  <li>
+                    <a href={accountDashboardUrl} target="_blank" rel="noreferrer" onClick={close}>
+                      {t.account.accountSubscription}<ExternalLink className="ml-auto h-4 w-4" />
+                    </a>
+                  </li>
+                )}
+              </>
             )}
           </ul>
           <div className="mt-2 border-t border-base-300/60 pt-2">

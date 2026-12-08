@@ -1,4 +1,5 @@
 import { BookOpen, Bookmark, Layers, Smartphone } from "lucide-react";
+import { isNewsSubscriptionEnabled } from "../config/features";
 import { useI18n } from "../i18n";
 
 function AppScreenshot({ label, src, priority = false }: { label: string; src: string; priority?: boolean }) {
@@ -61,15 +62,17 @@ export function AppPage() {
         </div>
       </section>
 
-      <section className="grid items-center gap-8 border-t border-base-content/10 py-12 md:grid-cols-[0.8fr_1.2fr] lg:py-16" aria-labelledby="app-digests">
-        <div className="order-2 mx-auto w-full max-w-64 md:order-1"><AppScreenshot label={t.digestAlt} src="/app/digest.png" /></div>
-        <div className="order-1 md:order-2">
-          <span className="badge badge-outline mb-4 font-semibold">News Pro</span>
-          <h2 id="app-digests" className="text-2xl font-semibold tracking-tight sm:text-3xl">{t.digestTitle}</h2>
-          <p className="mt-4 max-w-lg text-lg leading-relaxed text-base-content/75">{t.digestBody}</p>
-          <p className="mt-5 max-w-lg text-sm leading-6 text-base-content/70">{t.proNote}</p>
-        </div>
-      </section>
+      {isNewsSubscriptionEnabled() && (
+        <section className="grid items-center gap-8 border-t border-base-content/10 py-12 md:grid-cols-[0.8fr_1.2fr] lg:py-16" aria-labelledby="app-digests">
+          <div className="order-2 mx-auto w-full max-w-64 md:order-1"><AppScreenshot label={t.digestAlt} src="/app/digest.png" /></div>
+          <div className="order-1 md:order-2">
+            <span className="badge badge-outline mb-4 font-semibold">News Pro</span>
+            <h2 id="app-digests" className="text-2xl font-semibold tracking-tight sm:text-3xl">{t.digestTitle}</h2>
+            <p className="mt-4 max-w-lg text-lg leading-relaxed text-base-content/75">{t.digestBody}</p>
+            <p className="mt-5 max-w-lg text-sm leading-6 text-base-content/70">{t.proNote}</p>
+          </div>
+        </section>
+      )}
 
       <section className="border-t border-base-content/10 py-12 lg:py-16" aria-labelledby="app-download">
         <h2 id="app-download" className="text-2xl font-semibold tracking-tight sm:text-3xl">{t.downloadTitle}</h2>

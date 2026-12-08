@@ -512,9 +512,12 @@ Environment variables:
 ```js
 window.__TICKBASE_NEWS_CONFIG__ = {
   PUBLIC_API_BASE_URL: "https://news-api.thetickbase.com",
-  PUBLIC_WEB_DEMO: false
+  PUBLIC_WEB_DEMO: false,
+  PUBLIC_NEWS_SUBSCRIPTION_ENABLED: ""
 };
 ```
+
+`PUBLIC_NEWS_SUBSCRIPTION_ENABLED` 控制所有個人訂閱與付費功能入口（`News Pro`/`FREE` 標記、`/digests`、`/notifications`、`Account & subscription`、Web Push 自動註冊、`/app` 的每日摘要區塊）。只有 `true` 或 `"true"`（去空白、不分大小寫）會啟用，未設定即關閉；關閉時上述路由改導向 `/<lang>/events`。旗標在 render 時讀取，改 `env.js` 不需重建 bundle。免費功能（`/sign-in`、`/register`、`/reading-preferences`、公開內容）不受影響。
 
 ## 14. 依賴安全：Firebase 傳遞 gRPC 告警
 
