@@ -548,15 +548,15 @@ GA4 資源 `543052081`、Web 串流 `15142722037`。前端只在使用者明確�
 
 - 預設關閉。Footer 的「Analytics preferences」提供 Allow analytics / Keep analytics off / Withdraw consent，四語系文案在 `src/i18n/locales/`。
 - 同意記錄存於 `localStorage` 的 `tickbase-news-analytics-consent`，版本化並在 180 天後失效；失效或格式錯誤時視為未同意，不會自動恢復。拒絕會持續保存。
-- 只允許正式主機 `news.thetickbase.com`。`localhost`、`127.0.0.1`、子網域或偽造後綴都不會載入追蹤。沒有 dev hostname 例外。
-- 撤回時先在 `window["ga-disable-<id>"]` 設為 `true`，再送 `consent update denied`；私有頁面（登入、註冊、通知、摘要、閱讀偏好）不載入也不送出事件。
+- 只允許正式主機 `news.thetickbase.com`，且只允許 production build；Vite 開發版即使同意也不載入。`localhost`、`127.0.0.1`、子網域或偽造後綴同樣不會載入追蹤。沒有 dev hostname 例外。
+- 撤回時先在 `window["ga-disable-<id>"]` 設為 `true`，再送 `consent update denied`；其他已開啟分頁透過 `storage` 事件同步停用。同意到期時，已開啟分頁也會由計時器停用。私有頁面（登入、註冊、通知、摘要、閱讀偏好）不載入也不送出事件。
 
 ### 15.2 事件規格
 
 | 事件 | 時機 | 參數 |
 | --- | --- | --- |
 | `page_view` | 每次公開頁面導覽一次 | 固定路由範本、固定頁面標題、站台根網址的 `page_referrer` |
-| `cta_click` | 點擊外部來源、TickBase 主站／內容政策、Support 主要按鈕 | `product=tickbase_news`；`action=open_source|visit_tickbase|support`；固定 `placement`；目前 `language` |
+| `cta_click` | 點擊外部來源、TickBase 主站或內容政策 | `product=tickbase_news`；`action=open_source|visit_tickbase`；固定 `placement`（含 footer 的兩種意圖）；目前 `language` |
 
 路由範本只保留 `/:lang/events`、`/:lang/events/:eventId`、`/:lang/raw`、`/:lang/raw/:rawItemId`、`/:lang/tags/:tag`、`/:lang/topics`、`/:lang/about`、`/:lang/app`、`/:lang/status`、`/:lang/support`。事件參數不包含原始網址、查詢字串、來源名稱、文章標題／內容、event id、raw item id、帳戶資料或任何 PII。
 
@@ -581,7 +581,7 @@ npm run build
 npm run test:e2e:analytics
 ```
 
-`test:e2e:analytics` 以 29170 埠啟動 production `dist`，透過 `--host-resolver-rules` 將 `news.thetickbase.com` 指向本機，並攔截所有 Google 請求；不需要真實 GA 憑證。它驗證預設關閉、拒絕、同意後單次 `page_view`、詳情頁範本去識別化、固定 `cta_click`、撤回與非正式主機。既有 journey 測試仍需 `E2E_BASE_URL`：
+`test:e2e:analytics` 以 29170 埠啟動 production `dist`，透過 `--host-resolver-rules` 將 `news.thetickbase.com` 指向本機，並攔截所有 Google 請求；不需要真實 GA 憑證。它驗證預設關閉、拒絕、同意後單次 `page_view`、詳情頁範本去識別化、固定 `cta_click`、撤回、跨分頁撤回、大小寫路由與非正式主機。既有 journey 測試仍需 `E2E_BASE_URL`：
 
 ```bash
 cd apps/public-web

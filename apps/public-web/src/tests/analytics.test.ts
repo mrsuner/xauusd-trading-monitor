@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   CONSENT_STORAGE_KEY,
+  getAnalyticsConsentExpiresAt,
   getMeasurementId,
   isOfficialHost,
   isTrackingAllowed,
@@ -43,6 +44,7 @@ function pageViews(): unknown[][] {
 }
 
 beforeEach(() => {
+  vi.stubEnv("PROD", true);
   window.localStorage.clear();
   resetAnalyticsStateForTests();
   delete window.__TICKBASE_NEWS_CONFIG__;
@@ -50,9 +52,9 @@ beforeEach(() => {
 
 afterEach(() => {
   resetAnalyticsStateForTests();
+  vi.unstubAllEnvs();
   window.localStorage.clear();
   delete window.__TICKBASE_NEWS_CONFIG__;
-  vi.restoreAllMocks();
 });
 
 describe("analytics consent storage", () => {
@@ -64,6 +66,9 @@ describe("analytics consent storage", () => {
     const now = 1_000_000;
     writeAnalyticsConsent("granted", now);
     expect(readAnalyticsConsent(now + 1)).toBe("granted");
+    expect(getAnalyticsConsentExpiresAt(now + 1)).toBe(
+      now + 180 * 24 * 60 * 60 * 1000,
+    );
     expect(readAnalyticsConsent(now + 181 * 24 * 60 * 60 * 1000)).toBeNull();
     expect(window.localStorage.getItem(CONSENT_STORAGE_KEY)).toBeNull();
 
@@ -110,6 +115,14 @@ describe("analytics consent storage", () => {
         measurementId: MEASUREMENT_ID,
       }),
     ).toBe(false);
+    expect(
+      isTrackingAllowed({
+        choice: "granted",
+        hostname: OFFICIAL_HOST,
+        measurementId: MEASUREMENT_ID,
+        production: false,
+      }),
+    ).toBe(false);
   });
 
   it("reads the configured measurement id without a hardcoded default", () => {
@@ -130,6 +143,7 @@ describe("analytics route templates", () => {
     expect(resolvePublicRoute("/en/raw/raw-secret")?.template).toBe(
       "/raw/:rawItemId",
     );
+    expect(resolvePublicRoute("/en/EVENTS")?.template).toBe("/events");
     expect(resolvePublicRoute("/ja/tags/fed-secret")?.template).toBe(
       "/tags/:tag",
     );
@@ -283,6 +297,29 @@ describe("analytics event emission", () => {
 
     expect(flagAtUpdate).toEqual([true]);
     expect(Reflect.get(window, `ga-disable-${MEASUREMENT_ID}`)).toBe(true);
+    expect(pageViews()).toHaveLength(1);
+  });
+
+  it("does not duplicate page_view when consent is re-granted", () => {
+    configure();
+    granted();
+    trackPageView({
+      pathname: "/en/events",
+      lang: "en",
+      navigationKey: "same-navigation",
+      hostname: OFFICIAL_HOST,
+    });
+    writeAnalyticsConsent("denied");
+    syncAnalyticsConsent("/en/events", OFFICIAL_HOST);
+    writeAnalyticsConsent("granted");
+    syncAnalyticsConsent("/en/events", OFFICIAL_HOST);
+    trackPageView({
+      pathname: "/en/events",
+      lang: "en",
+      navigationKey: "same-navigation",
+      hostname: OFFICIAL_HOST,
+    });
+
     expect(pageViews()).toHaveLength(1);
   });
 });

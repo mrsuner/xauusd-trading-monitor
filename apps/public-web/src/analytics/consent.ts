@@ -24,28 +24,51 @@ interface ConsentRecord {
 }
 
 export function readAnalyticsConsent(now = Date.now()): AnalyticsConsent | null {
+  return readConsentRecord(now)?.choice ?? null;
+}
+
+export function getAnalyticsConsentExpiresAt(
+  now = Date.now(),
+): number | null {
+  const record = readConsentRecord(now);
+  return record?.choice === "granted" ? record.expiresAt : null;
+}
+
+function readConsentRecord(now: number): ConsentRecord | null {
   try {
     const raw = window.localStorage.getItem(CONSENT_STORAGE_KEY);
     if (!raw) return null;
     const record = JSON.parse(raw) as Partial<ConsentRecord> | null;
+    if (!record) {
+      removeStoredConsent();
+      return null;
+    }
+    const decidedAt = record.decidedAt;
     if (
-      !record ||
       record.version !== CONSENT_VERSION ||
-      (record.choice !== "granted" && record.choice !== "denied")
+      (record.choice !== "granted" && record.choice !== "denied") ||
+      typeof decidedAt !== "number" ||
+      !Number.isFinite(decidedAt)
     ) {
       removeStoredConsent();
       return null;
     }
-    if (
-      record.choice === "granted" &&
-      (typeof record.expiresAt !== "number" || record.expiresAt <= now)
-    ) {
-      // Expired consent is treated as no consent. It is never refreshed
-      // implicitly, so an old granted record cannot resurrect tracking.
-      removeStoredConsent();
-      return null;
+    if (record.choice === "granted") {
+      const expiresAt = record.expiresAt;
+      if (
+        typeof expiresAt !== "number" ||
+        !Number.isFinite(expiresAt) ||
+        expiresAt <= now ||
+        expiresAt > decidedAt + CONSENT_TTL_MS
+      ) {
+        // Expired or implausible consent is treated as no consent. It is never
+        // refreshed implicitly, so an old granted record cannot resurrect
+        // tracking.
+        removeStoredConsent();
+        return null;
+      }
     }
-    return record.choice;
+    return record as ConsentRecord;
   } catch {
     return null;
   }
@@ -91,12 +114,15 @@ export function isTrackingAllowed({
   choice,
   hostname,
   measurementId,
+  production = import.meta.env.PROD,
 }: {
   choice: AnalyticsConsent | null;
   hostname: string;
   measurementId: string | null;
+  production?: boolean;
 }): boolean {
   return (
+    production &&
     choice === "granted" &&
     isOfficialHost(hostname) &&
     validMeasurementId(measurementId)

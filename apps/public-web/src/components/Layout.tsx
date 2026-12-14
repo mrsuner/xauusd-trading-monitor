@@ -447,7 +447,7 @@ function Footer() {
             onClick={() =>
               trackCtaClick({
                 action: "visit_tickbase",
-                placement: "footer",
+                placement: "footer_content_policy",
                 lang,
               })
             }
@@ -460,7 +460,7 @@ function Footer() {
             onClick={() =>
               trackCtaClick({
                 action: "visit_tickbase",
-                placement: "footer",
+                placement: "footer_main_tickbase",
                 lang,
               })
             }

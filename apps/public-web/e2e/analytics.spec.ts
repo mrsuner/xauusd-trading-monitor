@@ -4,6 +4,13 @@ const MEASUREMENT_ID = "G-TEST123456";
 const OFFICIAL_ORIGIN = "https://news.thetickbase.com";
 const SOURCE_URL = "https://example.com/private-story?utm_source=secret";
 
+test.beforeEach(() => {
+  test.skip(
+    !process.env.E2E_HOST_RESOLVER_RULES,
+    "Analytics E2E requires official-host routing; run npm run test:e2e:analytics.",
+  );
+});
+
 const event = {
   id: "event-secret-123",
   upstream_event_id: "upstream-secret",
@@ -315,4 +322,60 @@ test("a non-official hostname cannot enable tracking", async ({ page }) => {
 
   expect(googleRequests).toEqual([]);
   expect(await gtagCalls(page)).toEqual([]);
+});
+
+test("case-insensitive public routes still send one page_view", async ({
+  page,
+}) => {
+  await mockRuntimeConfig(page, MEASUREMENT_ID);
+  await mockPublicApi(page);
+  await mockGoogle(page);
+
+  await page.goto("/en/EVENTS");
+  await expect(page.getByRole("link", { name: event.title })).toBeVisible();
+  await openPreferences(page);
+  await page.getByRole("button", { name: "Allow analytics" }).click();
+  await expect
+    .poll(async () => (await pageViews(page)).length)
+    .toBe(1);
+  expect((await pageViews(page))[0][2]).toEqual({
+    page_location: `${OFFICIAL_ORIGIN}/en/events`,
+    page_title: "Events · TickBase News",
+    page_referrer: `${OFFICIAL_ORIGIN}/`,
+  });
+});
+
+test("withdrawal reaches other open tabs", async ({ context }) => {
+  const first = await context.newPage();
+  const second = await context.newPage();
+  for (const page of [first, second]) {
+    await mockRuntimeConfig(page, MEASUREMENT_ID);
+    await mockPublicApi(page);
+    await mockGoogle(page);
+  }
+
+  await first.goto("/en/events");
+  await openPreferences(first);
+  await first.getByRole("button", { name: "Allow analytics" }).click();
+  await expect
+    .poll(async () => (await pageViews(first)).length)
+    .toBe(1);
+  await first
+    .getByRole("button", { name: "Close analytics preferences" })
+    .click();
+
+  await second.goto("/en/events");
+  await expect
+    .poll(() =>
+      second.evaluate(() => Reflect.get(window, `ga-disable-${"G-TEST123456"}`)),
+    )
+    .toBe(false);
+
+  await openPreferences(first);
+  await first.getByRole("button", { name: "Withdraw consent" }).click();
+  await expect
+    .poll(() =>
+      second.evaluate(() => Reflect.get(window, `ga-disable-${"G-TEST123456"}`)),
+    )
+    .toBe(true);
 });

@@ -1,12 +1,11 @@
 import {
   getMeasurementId,
-  isOfficialHost,
   isTrackingAllowed,
   readAnalyticsConsent,
   SITE_ORIGIN,
 } from "./consent";
 
-export type CtaAction = "open_source" | "visit_tickbase" | "support";
+export type CtaAction = "open_source" | "visit_tickbase";
 
 export type CtaPlacement =
   | "events_list"
@@ -14,8 +13,8 @@ export type CtaPlacement =
   | "tag_page"
   | "raw_list"
   | "raw_detail"
-  | "support_page"
-  | "footer";
+  | "footer_main_tickbase"
+  | "footer_content_policy";
 
 interface TrackedRoute {
   template: string;
@@ -66,7 +65,7 @@ export function resolvePublicRoute(pathname: string): TrackedRoute | null {
   if (segments.length === 0 || !TRACKED_LANGUAGES[segments[0]]) {
     return null;
   }
-  const localizedPath = `/${segments.slice(1).join("/")}`;
+  const localizedPath = `/${segments.slice(1).join("/")}`.toLowerCase();
   return PUBLIC_ROUTES.find(({ match }) => match.test(localizedPath))?.route ?? null;
 }
 
@@ -218,7 +217,6 @@ function disableAnalytics(measurementId: string | null): void {
     });
   }
   enabled = false;
-  lastPageViewKey = null;
 }
 
 function ensureGtagQueue(): void {
