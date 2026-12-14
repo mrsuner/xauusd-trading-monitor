@@ -381,6 +381,63 @@ test("SPA return from a private screen counts as a new public page_view", async 
     .toBe(2);
 });
 
+test("query-only filters and browser back keep one canonical page_view", async ({
+  page,
+}) => {
+  await mockRuntimeConfig(page, MEASUREMENT_ID);
+  await mockPublicApi(page);
+  await mockGoogle(page);
+
+  await page.goto("/en/events");
+  await openPreferences(page);
+  await page.getByRole("button", { name: "Allow analytics" }).click();
+  await expect
+    .poll(async () => (await pageViews(page)).length)
+    .toBe(1);
+  await page
+    .getByRole("button", { name: "Close analytics preferences" })
+    .click();
+
+  await page.getByRole("combobox").first().selectOption("S");
+  await expect(page).toHaveURL(/\/en\/events\?severity=S$/);
+  await page.waitForTimeout(250);
+  expect(await pageViews(page)).toHaveLength(1);
+
+  await page.goBack();
+  await expect(page).toHaveURL(/\/en\/events$/);
+  await page.waitForTimeout(250);
+  expect(await pageViews(page)).toHaveLength(1);
+});
+
+test("preferences panel stays inside medium and wide viewports", async ({
+  page,
+}) => {
+  await mockRuntimeConfig(page, MEASUREMENT_ID);
+  await mockPublicApi(page);
+  await mockGoogle(page);
+
+  for (const width of [1024, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("/en/events");
+    await openPreferences(page);
+    const metrics = await page.evaluate(() => {
+      const dialog = document.querySelector('[role="dialog"]');
+      return {
+        viewport: window.innerWidth,
+        scrollWidth: document.documentElement.scrollWidth,
+        scrollX: window.scrollX,
+        right: dialog?.getBoundingClientRect().right ?? 0,
+      };
+    });
+    expect(metrics.scrollWidth).toBeLessThanOrEqual(metrics.viewport);
+    expect(metrics.scrollX).toBe(0);
+    expect(metrics.right).toBeLessThanOrEqual(metrics.viewport);
+    await page
+      .getByRole("button", { name: "Close analytics preferences" })
+      .click();
+  }
+});
+
 test("withdrawal reaches other open tabs", async ({ context }) => {
   const first = await context.newPage();
   const second = await context.newPage();

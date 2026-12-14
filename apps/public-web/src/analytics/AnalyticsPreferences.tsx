@@ -94,7 +94,7 @@ export function AnalyticsPreferences() {
           ref={panelRef}
           role="dialog"
           aria-labelledby="analytics-preferences-title"
-          className="absolute bottom-full right-0 z-50 mb-2 w-80 max-w-[calc(100vw-2rem)] rounded-box border border-base-300 bg-base-200 p-4 shadow-lg sm:left-0 sm:right-auto"
+          className="absolute bottom-full right-0 z-50 mb-2 w-80 max-w-[calc(100vw-2rem)] rounded-box border border-base-300 bg-base-200 p-4 shadow-lg"
         >
           <div className="flex items-start justify-between gap-3">
             <h3 id="analytics-preferences-title" className="text-sm font-semibold">

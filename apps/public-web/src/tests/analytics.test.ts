@@ -185,7 +185,6 @@ describe("analytics event emission", () => {
     trackPageView({
       pathname: "/en/events",
       lang: "en",
-      navigationKey: "first",
       hostname: OFFICIAL_HOST,
     });
     expect(window.dataLayer).toBeUndefined();
@@ -198,28 +197,22 @@ describe("analytics event emission", () => {
     trackPageView({
       pathname: "/en/events",
       lang: "en",
-      navigationKey: "first",
       hostname: "127.0.0.1",
     });
     expect(window.dataLayer).toBeUndefined();
     expect(document.querySelector("script[data-tickbase-ga]")).toBeNull();
   });
 
-  it("sends one page_view per navigation with an arguments queue", () => {
+  it("sends one page_view per canonical path with an arguments queue", () => {
     configure();
     granted();
-    trackPageView({
-      pathname: "/en/events",
-      lang: "en",
-      navigationKey: "nav-1",
-      hostname: OFFICIAL_HOST,
-    });
-    trackPageView({
-      pathname: "/en/events",
-      lang: "en",
-      navigationKey: "nav-1",
-      hostname: OFFICIAL_HOST,
-    });
+    for (const pathname of ["/en/events", "/en/events", "/en/EVENTS/"]) {
+      trackPageView({
+        pathname,
+        lang: "en",
+        hostname: OFFICIAL_HOST,
+      });
+    }
 
     expect(window.dataLayer).toHaveLength(4);
     expect(window.dataLayer?.every((entry) => !Array.isArray(entry))).toBe(true);
@@ -237,6 +230,22 @@ describe("analytics event emission", () => {
     expect(
       document.querySelector("script[data-tickbase-ga]")?.getAttribute("src"),
     ).toContain(`id=${MEASUREMENT_ID}`);
+  });
+
+  it("counts a different canonical route as a new page_view", () => {
+    configure();
+    granted();
+    trackPageView({
+      pathname: "/en/events",
+      lang: "en",
+      hostname: OFFICIAL_HOST,
+    });
+    trackPageView({
+      pathname: "/en/raw",
+      lang: "en",
+      hostname: OFFICIAL_HOST,
+    });
+    expect(pageViews()).toHaveLength(2);
   });
 
   it("sends fixed cta_click values without raw URLs or identifiers", () => {
@@ -273,7 +282,6 @@ describe("analytics event emission", () => {
     trackPageView({
       pathname: "/en/events",
       lang: "en",
-      navigationKey: "nav-1",
       hostname: OFFICIAL_HOST,
     });
 
@@ -291,7 +299,6 @@ describe("analytics event emission", () => {
     trackPageView({
       pathname: "/en/raw",
       lang: "en",
-      navigationKey: "nav-2",
       hostname: OFFICIAL_HOST,
     });
 
@@ -306,7 +313,6 @@ describe("analytics event emission", () => {
     trackPageView({
       pathname: "/en/events",
       lang: "en",
-      navigationKey: "same-navigation",
       hostname: OFFICIAL_HOST,
     });
     writeAnalyticsConsent("denied");
@@ -316,7 +322,6 @@ describe("analytics event emission", () => {
     trackPageView({
       pathname: "/en/events",
       lang: "en",
-      navigationKey: "same-navigation",
       hostname: OFFICIAL_HOST,
     });
 

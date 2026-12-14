@@ -555,7 +555,7 @@ GA4 資源 `543052081`、Web 串流 `15142722037`。前端只在使用者明確�
 
 | 事件 | 時機 | 參數 |
 | --- | --- | --- |
-| `page_view` | 每次公開頁面導覽一次 | 固定路由範本、固定頁面標題、站台根網址的 `page_referrer` |
+| `page_view` | 每次正式路由（canonical route）變更一次；同路由的查詢字串變更與返回不重複 | 固定路由範本、固定頁面標題、站台根網址的 `page_referrer` |
 | `cta_click` | 點擊外部來源、TickBase 主站或內容政策 | `product=tickbase_news`；`action=open_source|visit_tickbase`；固定 `placement`（含 footer 的兩種意圖）；目前 `language` |
 
 路由範本只保留 `/:lang/events`、`/:lang/events/:eventId`、`/:lang/raw`、`/:lang/raw/:rawItemId`、`/:lang/tags/:tag`、`/:lang/topics`、`/:lang/about`、`/:lang/app`、`/:lang/status`、`/:lang/support`。事件參數不包含原始網址、查詢字串、來源名稱、文章標題／內容、event id、raw item id、帳戶資料或任何 PII。

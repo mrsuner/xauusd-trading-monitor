@@ -104,12 +104,10 @@ export function syncAnalyticsConsent(
 export function trackPageView({
   pathname,
   lang,
-  navigationKey,
   hostname = window.location.hostname,
 }: {
   pathname: string;
   lang: string;
-  navigationKey: string;
   hostname?: string;
 }): void {
   const measurementId = getMeasurementId();
@@ -125,11 +123,16 @@ export function trackPageView({
   }
   const route = resolvePublicRoute(pathname);
   if (!route) return;
-  const key = `${navigationKey}|${lang}|${route.template}`;
+  const key = `${lang}|${canonicalPagePath(pathname)}`;
   if (key === lastPageViewKey) return;
   enableAnalytics(measurementId);
   lastPageViewKey = key;
   window.gtag?.("event", "page_view", buildPageContext(route, lang));
+}
+
+function canonicalPagePath(pathname: string): string {
+  const trimmed = pathname.replace(/\/+$/, "") || "/";
+  return trimmed.toLowerCase();
 }
 
 export function trackCtaClick({

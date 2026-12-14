@@ -26,7 +26,6 @@ export function useAnalyticsTracking(lang: string): void {
       trackPageView({
         pathname,
         lang,
-        navigationKey: location.key,
       });
     }
 
@@ -78,7 +77,6 @@ export function useAnalyticsTracking(lang: string): void {
     trackPageView({
       pathname: location.pathname,
       lang,
-      navigationKey: location.key,
     });
   }, [lang, location.key, location.pathname]);
 }
