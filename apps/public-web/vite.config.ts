@@ -28,7 +28,8 @@ export default defineConfig(({ command, mode }) => {
           },
           preview: {
             port,
-            strictPort: true
+            strictPort: true,
+            allowedHosts: ["news.thetickbase.com"]
           }
         }
       : {})

@@ -9,6 +9,13 @@ export default defineConfig({
   outputDir: process.env.E2E_OUTPUT_DIR,
   use: {
     baseURL: process.env.E2E_BASE_URL,
-    browserName: "chromium"
+    browserName: "chromium",
+    launchOptions: process.env.E2E_HOST_RESOLVER_RULES
+      ? {
+          args: [
+            `--host-resolver-rules=${process.env.E2E_HOST_RESOLVER_RULES}`,
+          ],
+        }
+      : undefined
   }
 });

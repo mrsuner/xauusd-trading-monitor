@@ -14,6 +14,9 @@ import { ReactNode, useEffect, useRef, useState } from "react";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { accountDashboardUrl } from "../config/account";
 import { isNewsSubscriptionEnabled } from "../config/features";
+import { useAnalyticsTracking } from "../analytics/useAnalyticsTracking";
+import { AnalyticsPreferences } from "../analytics/AnalyticsPreferences";
+import { trackCtaClick } from "../analytics/tracking";
 import { AccountApiError } from "../features/account/domain/api";
 import { useAccountSession, useLogout } from "../features/account/domain/queries";
 import { refreshCurrentBrowser } from "../features/notifications/domain/webPush";
@@ -37,6 +40,7 @@ export function Layout() {
   const currentPath = stripLanguagePrefix(location.pathname);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const session = useAccountSession();
+  useAnalyticsTracking(lang);
 
   useEffect(() => {
     document.documentElement.lang = lang;
@@ -414,6 +418,7 @@ function MobileNavLink({ to, active, children }: { to: string; active: boolean; 
 function Footer() {
   const to = useLocalizedPath();
   const t = useI18n();
+  const lang = useLanguage();
 
   return (
     <footer className="border-t border-base-300/60 bg-base-200/60">
@@ -437,10 +442,29 @@ function Footer() {
           <NavLink to={to("/about")}>{t.footer.methodology}</NavLink>
           <NavLink to={to("/status")}>{t.footer.apiStatus}</NavLink>
           <NavLink to={to("/support")}>{t.footer.support}</NavLink>
-          <a href="https://thetickbase.com/content-policy">
+          <a
+            href="https://thetickbase.com/content-policy"
+            onClick={() =>
+              trackCtaClick({
+                action: "visit_tickbase",
+                placement: "footer",
+                lang,
+              })
+            }
+          >
             {t.footer.contentPolicy}
           </a>
-          <a href="https://thetickbase.com" rel="noreferrer">
+          <a
+            href="https://thetickbase.com"
+            rel="noreferrer"
+            onClick={() =>
+              trackCtaClick({
+                action: "visit_tickbase",
+                placement: "footer",
+                lang,
+              })
+            }
+          >
             {t.footer.mainTickBase}
           </a>
         </FooterGroup>
@@ -449,6 +473,11 @@ function Footer() {
           <p className="mt-3 text-sm leading-6 text-base-content/60">
             {t.footer.dataBoundaryBody}
           </p>
+        </div>
+      </div>
+      <div className="border-t border-base-300/60">
+        <div className="mx-auto flex max-w-7xl justify-end px-4 py-3 sm:px-6 lg:px-8">
+          <AnalyticsPreferences />
         </div>
       </div>
     </footer>

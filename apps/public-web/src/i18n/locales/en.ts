@@ -65,6 +65,17 @@ export const en = {
     dataBoundaryBody:
       "This site only displays public-safe summaries and source attribution. Internal raw items, prompts, usage cost, sessions, and private delivery states are not published.",
   },
+  analytics: {
+    preferences: "Analytics preferences",
+    title: "Analytics preferences",
+    body: "Analytics stays off until you allow it. If you allow it, we send Google Analytics page views with fixed route templates and fixed button labels only. We never send article content, source names, search terms, URLs with query strings, or account details. You can withdraw at any time.",
+    statusOff: "Analytics is currently off in this browser.",
+    statusOn: "Analytics is currently on in this browser.",
+    accept: "Allow analytics",
+    decline: "Keep analytics off",
+    revoke: "Withdraw consent",
+    close: "Close analytics preferences",
+  },
   account: {
     loading: "Checking account",
     unavailable: "Account service is temporarily unavailable.",

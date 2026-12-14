@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { ExternalLink } from "lucide-react";
 import { Link, useParams } from "react-router-dom";
+import { trackCtaClick } from "../analytics/tracking";
 import { getRawItem, isContentUnavailable } from "../api/client";
 import { EmptyState, ErrorState, LoadingState } from "../components/DataState";
 import {
@@ -138,6 +139,13 @@ export function RawItemDetailPage() {
                   href={item.source_url}
                   target="_blank"
                   rel="noreferrer"
+                  onClick={() =>
+                    trackCtaClick({
+                      action: "open_source",
+                      placement: "raw_detail",
+                      lang,
+                    })
+                  }
                   className="inline-flex items-center justify-between gap-3 rounded-field border border-base-300 px-3 py-2 text-base-content/70 hover:border-primary/50 hover:text-primary"
                 >
                   <span>{t.detail.source}</span>

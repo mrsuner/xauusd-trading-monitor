@@ -9,6 +9,7 @@
     "postbuild": "node scripts/render-public-heads.mjs",
     "test": "vitest run",
     "test:e2e": "playwright test",
+    "test:e2e:analytics": "node scripts/run-analytics-e2e.mjs",
     "preview": "vite preview --host 0.0.0.0",
     "typecheck": "tsc -b"
   },

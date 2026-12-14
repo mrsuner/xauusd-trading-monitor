@@ -65,6 +65,17 @@ export const ja = {
     dataBoundaryBody:
       "このサイトは public-safe な要約と出典情報だけを表示します。内部 raw item、prompt、usage cost、session、非公開配信状態は公開しません。",
   },
+  analytics: {
+    preferences: "Analytics 設定",
+    title: "Analytics 設定",
+    body: "アクセス解析は初期状態では無効です。許可した場合のみ、固定のルートテンプレートと固定のボタン名だけを Google Analytics に送信します。記事本文、情報源名、検索語、クエリ付き URL、アカウント情報は送信しません。いつでも撤回できます。",
+    statusOff: "このブラウザではアクセス解析は無効です。",
+    statusOn: "このブラウザではアクセス解析は有効です。",
+    accept: "アクセス解析を許可",
+    decline: "無効のままにする",
+    revoke: "同意を撤回",
+    close: "Analytics 設定を閉じる",
+  },
   account: {
     loading: "アカウントを確認中",
     unavailable: "アカウントサービスを一時的に利用できません。",

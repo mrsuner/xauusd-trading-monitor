@@ -1,6 +1,7 @@
 import { ExternalLink } from "lucide-react";
 import { Link } from "react-router-dom";
 import type { Language, PublicEvent } from "../api/types";
+import { trackCtaClick, type CtaPlacement } from "../analytics/tracking";
 import { useI18n, useLanguage, useLocalizedPath } from "../i18n";
 import { SeverityBadge } from "./Badges";
 import {
@@ -15,7 +16,15 @@ import {
   sourceLabel
 } from "./format";
 
-export function EventCard({ event, contentLanguage }: { event: PublicEvent; contentLanguage?: Language }) {
+export function EventCard({
+  event,
+  contentLanguage,
+  placement = "events_list",
+}: {
+  event: PublicEvent;
+  contentLanguage?: Language;
+  placement?: CtaPlacement;
+}) {
   const lang = useLanguage();
   const preferredLanguage = contentLanguage ?? lang;
   const t = useI18n();
@@ -69,6 +78,7 @@ export function EventCard({ event, contentLanguage }: { event: PublicEvent; cont
               rel="noreferrer"
               title={sourceBackground(source, t)}
               aria-label={`${sourceLabel(source, t)}: ${sourceBackground(source, t)}`}
+              onClick={() => trackCtaClick({ action: "open_source", placement, lang })}
               className="inline-flex items-center gap-1 text-base-content/60 hover:text-primary"
             >
               {sourceLabel(source, t)}

@@ -32,7 +32,14 @@ export function TagPage() {
           {query.data?.items.length === 0 && (
             <EmptyState title={t.tag.emptyTitle} body={t.tag.emptyBody} />
           )}
-          {query.data?.items.map((event) => <EventCard key={event.id} event={event} contentLanguage={reader.contentLanguage} />)}
+          {query.data?.items.map((event) => (
+            <EventCard
+              key={event.id}
+              event={event}
+              contentLanguage={reader.contentLanguage}
+              placement="tag_page"
+            />
+          ))}
         </div>
       </section>
     </>

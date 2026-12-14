@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { ExternalLink } from "lucide-react";
 import { Link, useParams } from "react-router-dom";
+import { trackCtaClick } from "../analytics/tracking";
 import { getEvent, isContentUnavailable, listRawItems } from "../api/client";
 import { SeverityBadge } from "../components/Badges";
 import { EmptyState, ErrorState, LoadingState } from "../components/DataState";
@@ -166,6 +167,7 @@ export function EventDetailPage() {
                 compact
                 showFullTranslation
                 contentLanguage={reader.contentLanguage}
+                placement="event_detail"
               />
             ))}
           </div>
@@ -186,6 +188,13 @@ export function EventDetailPage() {
                   rel="noreferrer"
                   title={sourceBackground(source, t)}
                   aria-label={`${sourceLabel(source, t)}: ${sourceBackground(source, t)}`}
+                  onClick={() =>
+                    trackCtaClick({
+                      action: "open_source",
+                      placement: "event_detail",
+                      lang,
+                    })
+                  }
                   className="inline-flex items-center justify-between gap-3 rounded-field border border-base-300 px-3 py-2 text-base-content/70 hover:border-primary/50 hover:text-primary"
                 >
                   <span>{sourceLabel(source, t)}</span>

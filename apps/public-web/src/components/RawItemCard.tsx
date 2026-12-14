@@ -1,6 +1,7 @@
 import { ExternalLink } from "lucide-react";
 import { Link } from "react-router-dom";
 import type { Language, PublicRawItem } from "../api/types";
+import { trackCtaClick, type CtaPlacement } from "../analytics/tracking";
 import { useI18n, useLanguage, useLocalizedPath } from "../i18n";
 import {
   displayCategory,
@@ -18,11 +19,13 @@ export function RawItemCard({
   compact = false,
   showFullTranslation = false,
   contentLanguage,
+  placement = "raw_list",
 }: {
   item: PublicRawItem;
   compact?: boolean;
   showFullTranslation?: boolean;
   contentLanguage?: Language;
+  placement?: CtaPlacement;
 }) {
   const lang = useLanguage();
   const preferredLanguage = contentLanguage ?? lang;
@@ -75,6 +78,7 @@ export function RawItemCard({
             href={item.source_url}
             target="_blank"
             rel="noreferrer"
+            onClick={() => trackCtaClick({ action: "open_source", placement, lang })}
             className="inline-flex items-center gap-1 text-base-content/60 hover:text-primary"
           >
             {t.detail.source}

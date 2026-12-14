@@ -64,6 +64,17 @@ export const zhHant = {
     dataBoundaryBody:
       "本站只顯示 public-safe 摘要與來源歸屬，不發布內部 raw item、prompt、usage cost、session 或私人通知狀態。",
   },
+  analytics: {
+    preferences: "分析偏好",
+    title: "分析偏好",
+    body: "分析功能預設關閉，需由你明確允許才會啟用。允許後只會送出固定路由範本與固定按鈕標籤的 Google Analytics 瀏覽事件；不會傳送文章內容、來源名稱、搜尋字詞、含查詢字串的網址或帳戶資料。你可隨時撤回。",
+    statusOff: "此瀏覽器的分析功能目前關閉。",
+    statusOn: "此瀏覽器的分析功能目前開啟。",
+    accept: "允許分析",
+    decline: "保持關閉",
+    revoke: "撤回同意",
+    close: "關閉分析偏好",
+  },
   account: {
     loading: "正在檢查帳戶",
     unavailable: "帳戶服務暫時無法使用。",

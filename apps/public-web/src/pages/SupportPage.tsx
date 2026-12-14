@@ -1,10 +1,12 @@
 import { Coffee, Heart } from "lucide-react";
+import { trackCtaClick } from "../analytics/tracking";
 import { PageHeader } from "../components/PageHeader";
 import { useSupportUrl } from "../config/support";
-import { useI18n } from "../i18n";
+import { useI18n, useLanguage } from "../i18n";
 
 export function SupportPage() {
   const t = useI18n();
+  const lang = useLanguage();
   const supportUrl = useSupportUrl();
 
   return (
@@ -41,6 +43,13 @@ export function SupportPage() {
               href={supportUrl}
               target="_blank"
               rel="noreferrer"
+              onClick={() =>
+                trackCtaClick({
+                  action: "support",
+                  placement: "support_page",
+                  lang,
+                })
+              }
               className="btn btn-primary mt-5"
             >
               <Coffee className="h-4 w-4" />

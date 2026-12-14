@@ -387,7 +387,12 @@ PUBLIC_WEB_DEFAULT_LOCALE=zh
 PUBLIC_WEB_REFRESH_SECONDS=60
 PUBLIC_WEB_SITE_NAME=XAUUSD Event Radar
 PUBLIC_WEB_CANONICAL_URL=https://news.thetickbase.com
+PUBLIC_GA_MEASUREMENT_ID=          # empty = analytics disabled; set a GA4 G-... id to enable
 ```
+
+`PUBLIC_GA_MEASUREMENT_ID` is read at runtime from `public/env.js`. It has no
+hardcoded fallback, so an unset or invalid value keeps analytics off even after
+opt-in.
 
 V1 部署方式：
 
@@ -534,3 +539,51 @@ window.__TICKBASE_NEWS_CONFIG__ = {
 - 升級 Firebase 相關套件時，同步升級 `public/firebase-messaging-sw.js` 的 CDN 版本，並重跑 `npm audit` 與 `npm test`、`npm run build`、`npx playwright test`。
 - 若未來需要 Firestore、Auth 或 Analytics，`firebase` meta-package 會重新變成必要依賴；屆時先確認 `@grpc/grpc-js` 是否已離開受影響範圍（目前最新 `@firebase/firestore` 4.20.0 仍釘 `~1.9.0`），再決定升級、override 或撰寫有範圍的例外。
 - 追蹤上游：firebase/firebase-js-sdk#10400（Firestore 的 grpc-js pin）。
+
+## 15. GA4 追蹤與同意（news.thetickbase.com）
+
+GA4 資源 `543052081`、Web 串流 `15142722037`。前端只在使用者明確同意後載入 `gtag.js`；未同意、拒絕或撤回時不得向 Google 發出請求。正式的 `PUBLIC_GA_MEASUREMENT_ID` 由 `public/env.js` 提供，未設定或格式無效即停用。
+
+### 15.1 同意模型
+
+- 預設關閉。Footer 的「Analytics preferences」提供 Allow analytics / Keep analytics off / Withdraw consent，四語系文案在 `src/i18n/locales/`。
+- 同意記錄存於 `localStorage` 的 `tickbase-news-analytics-consent`，版本化並在 180 天後失效；失效或格式錯誤時視為未同意，不會自動恢復。拒絕會持續保存。
+- 只允許正式主機 `news.thetickbase.com`。`localhost`、`127.0.0.1`、子網域或偽造後綴都不會載入追蹤。沒有 dev hostname 例外。
+- 撤回時先在 `window["ga-disable-<id>"]` 設為 `true`，再送 `consent update denied`；私有頁面（登入、註冊、通知、摘要、閱讀偏好）不載入也不送出事件。
+
+### 15.2 事件規格
+
+| 事件 | 時機 | 參數 |
+| --- | --- | --- |
+| `page_view` | 每次公開頁面導覽一次 | 固定路由範本、固定頁面標題、站台根網址的 `page_referrer` |
+| `cta_click` | 點擊外部來源、TickBase 主站／內容政策、Support 主要按鈕 | `product=tickbase_news`；`action=open_source|visit_tickbase|support`；固定 `placement`；目前 `language` |
+
+路由範本只保留 `/:lang/events`、`/:lang/events/:eventId`、`/:lang/raw`、`/:lang/raw/:rawItemId`、`/:lang/tags/:tag`、`/:lang/topics`、`/:lang/about`、`/:lang/app`、`/:lang/status`、`/:lang/support`。事件參數不包含原始網址、查詢字串、來源名稱、文章標題／內容、event id、raw item id、帳戶資料或任何 PII。
+
+`page_location` 一律使用 `https://news.thetickbase.com` 加上固定範本；`page_title` 使用固定英文標籤（例如 `Event detail · TickBase News`），不讀取 DOM 或文章標題。`page_referrer` 固定為站台根網址。
+
+`return_reader`（七天內跨日再讀比例）由 GA4 報表以 `page_view` 的讀者／工作階段推算，不新增同名事件或識別碼。
+
+### 15.3 GA4 設定前置條件
+
+- 串流 `15142722037` 的 **Enhanced Measurement 必須關閉**，避免自動 page_view、scroll、outbound click 繞過同意與去識別化規格。
+- 關閉 Google signals 與廣告個人化（前端 config 亦傳送 `allow_google_signals: false`、`allow_ad_personalization_signals: false`）。
+- 上線前先發布對應的隱私告知與同意文案；未完成告知前保持 `PUBLIC_GA_MEASUREMENT_ID` 空白。
+- 事件只代表頁面瀏覽與固定 CTA 點擊，不可由登入、點擊或前端訊號推論 `sign_up`、`purchase` 或讀者身分。
+
+### 15.4 驗收指令
+
+```bash
+cd apps/public-web
+npm run typecheck
+npx vitest run src/tests/analytics.test.ts
+npm run build
+npm run test:e2e:analytics
+```
+
+`test:e2e:analytics` 以 29170 埠啟動 production `dist`，透過 `--host-resolver-rules` 將 `news.thetickbase.com` 指向本機，並攔截所有 Google 請求；不需要真實 GA 憑證。它驗證預設關閉、拒絕、同意後單次 `page_view`、詳情頁範本去識別化、固定 `cta_click`、撤回與非正式主機。既有 journey 測試仍需 `E2E_BASE_URL`：
+
+```bash
+cd apps/public-web
+E2E_BASE_URL=http://127.0.0.1:29171 npx playwright test e2e/events.spec.ts
+```
