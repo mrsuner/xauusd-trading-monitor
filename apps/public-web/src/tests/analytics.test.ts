@@ -44,7 +44,7 @@ function pageViews(): unknown[][] {
 }
 
 beforeEach(() => {
-  vi.stubEnv("PROD", true);
+  vi.stubGlobal("__TICKBASE_PRODUCTION_BUILD__", true);
   window.localStorage.clear();
   resetAnalyticsStateForTests();
   delete window.__TICKBASE_NEWS_CONFIG__;
@@ -52,7 +52,7 @@ beforeEach(() => {
 
 afterEach(() => {
   resetAnalyticsStateForTests();
-  vi.unstubAllEnvs();
+  vi.unstubAllGlobals();
   window.localStorage.clear();
   delete window.__TICKBASE_NEWS_CONFIG__;
 });

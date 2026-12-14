@@ -3,6 +3,8 @@ import { useEffect, useRef, useState } from "react";
 import { useI18n } from "../i18n";
 import {
   CONSENT_CHANGE_EVENT,
+  CONSENT_STORAGE_KEY,
+  getAnalyticsConsentExpiresAt,
   readAnalyticsConsent,
   writeAnalyticsConsent,
   type AnalyticsConsent,
@@ -22,12 +24,40 @@ export function AnalyticsPreferences() {
   const panelRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    function onConsentChange() {
-      setChoice(readAnalyticsConsent());
+    let expiryTimer: number | undefined;
+
+    function scheduleExpiry() {
+      if (expiryTimer !== undefined) {
+        window.clearTimeout(expiryTimer);
+      }
+      const expiresAt = getAnalyticsConsentExpiresAt();
+      if (expiresAt === null) return;
+      const remaining = Math.max(0, expiresAt - Date.now() + 1000);
+      expiryTimer = window.setTimeout(
+        refresh,
+        Math.min(remaining, 2_147_000_000),
+      );
     }
-    window.addEventListener(CONSENT_CHANGE_EVENT, onConsentChange);
+
+    function refresh() {
+      setChoice(readAnalyticsConsent());
+      scheduleExpiry();
+    }
+
+    function onStorage(event: StorageEvent) {
+      if (event.key !== CONSENT_STORAGE_KEY && event.key !== null) return;
+      refresh();
+    }
+
+    refresh();
+    window.addEventListener(CONSENT_CHANGE_EVENT, refresh);
+    window.addEventListener("storage", onStorage);
     return () => {
-      window.removeEventListener(CONSENT_CHANGE_EVENT, onConsentChange);
+      window.removeEventListener(CONSENT_CHANGE_EVENT, refresh);
+      window.removeEventListener("storage", onStorage);
+      if (expiryTimer !== undefined) {
+        window.clearTimeout(expiryTimer);
+      }
     };
   }, []);
 

@@ -12,6 +12,9 @@ export default defineConfig(({ command, mode }) => {
   }
 
   return {
+    define: {
+      __TICKBASE_PRODUCTION_BUILD__: JSON.stringify(command === "build")
+    },
     plugins: [react(), tailwindcss()],
     ...(command === "serve"
       ? {

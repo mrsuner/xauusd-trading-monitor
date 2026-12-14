@@ -11,6 +11,15 @@ export const CONSENT_CHANGE_EVENT = "tickbase-news-analytics-consent-change";
 const CONSENT_VERSION = 1;
 const CONSENT_TTL_MS = 180 * 24 * 60 * 60 * 1000;
 
+declare const __TICKBASE_PRODUCTION_BUILD__: boolean | undefined;
+
+export function isProductionBuild(): boolean {
+  return (
+    typeof __TICKBASE_PRODUCTION_BUILD__ !== "undefined" &&
+    __TICKBASE_PRODUCTION_BUILD__ === true
+  );
+}
+
 export const OFFICIAL_GA_HOSTS = ["news.thetickbase.com"] as const;
 export const SITE_ORIGIN = "https://news.thetickbase.com";
 
@@ -114,7 +123,7 @@ export function isTrackingAllowed({
   choice,
   hostname,
   measurementId,
-  production = import.meta.env.PROD,
+  production = isProductionBuild(),
 }: {
   choice: AnalyticsConsent | null;
   hostname: string;

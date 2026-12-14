@@ -548,8 +548,8 @@ GA4 資源 `543052081`、Web 串流 `15142722037`。前端只在使用者明確�
 
 - 預設關閉。Footer 的「Analytics preferences」提供 Allow analytics / Keep analytics off / Withdraw consent，四語系文案在 `src/i18n/locales/`。
 - 同意記錄存於 `localStorage` 的 `tickbase-news-analytics-consent`，版本化並在 180 天後失效；失效或格式錯誤時視為未同意，不會自動恢復。拒絕會持續保存。
-- 只允許正式主機 `news.thetickbase.com`，且只允許 production build；Vite 開發版即使同意也不載入。`localhost`、`127.0.0.1`、子網域或偽造後綴同樣不會載入追蹤。沒有 dev hostname 例外。
-- 撤回時先在 `window["ga-disable-<id>"]` 設為 `true`，再送 `consent update denied`；其他已開啟分頁透過 `storage` 事件同步停用。同意到期時，已開啟分頁也會由計時器停用。私有頁面（登入、註冊、通知、摘要、閱讀偏好）不載入也不送出事件。
+- 只允許正式主機 `news.thetickbase.com`，且只允許 Vite production build；以 `__TICKBASE_PRODUCTION_BUILD__` 判定，`NODE_ENV=production` 的 dev server 仍停用。`localhost`、`127.0.0.1`、子網域或偽造後綴同樣不會載入追蹤。沒有 dev hostname 例外。
+- 撤回時先在 `window["ga-disable-<id>"]` 設為 `true`，再送 `consent update denied`；其他已開啟分頁透過 `storage` 事件同步停用，偏好畫面也會同步。同意到期時，已開啟分頁由計時器停用並恢復可重新同意的狀態。私有頁面（登入、註冊、通知、摘要、閱讀偏好）不載入也不送出事件。
 
 ### 15.2 事件規格
 

@@ -95,6 +95,9 @@ export function syncAnalyticsConsent(
     enableAnalytics(measurementId);
   } else {
     disableAnalytics(measurementId);
+    // Returning to the same public history entry after a private screen must
+    // count as a new public navigation.
+    if (!route) lastPageViewKey = null;
   }
 }
 

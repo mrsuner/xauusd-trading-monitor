@@ -44,7 +44,7 @@ async function mockRuntimeConfig(page: Page, measurementId: string) {
       contentType: "application/javascript",
       body: `window.__TICKBASE_NEWS_CONFIG__ = ${JSON.stringify({
         PUBLIC_API_BASE_URL: "/api",
-        ACCOUNT_API_BASE_URL: "",
+        ACCOUNT_API_BASE_URL: "/api/account",
         PUBLIC_SUPPORTED_LANGUAGES: "en,zh-Hant,ja,th",
         PUBLIC_DEFAULT_LANGUAGE: "en",
         PUBLIC_GA_MEASUREMENT_ID: measurementId,
@@ -71,6 +71,10 @@ async function mockPublicApi(page: Page) {
       await route.fulfill({
         json: { items: [], page: 1, page_size: 6, total: 0 },
       });
+      return;
+    }
+    if (path === "/api/account/me/news") {
+      await route.fulfill({ status: 401, json: {} });
       return;
     }
     if (path === "/api/tags" || path === "/api/categories") {
@@ -345,6 +349,38 @@ test("case-insensitive public routes still send one page_view", async ({
   });
 });
 
+test("SPA return from a private screen counts as a new public page_view", async ({
+  page,
+}) => {
+  await mockRuntimeConfig(page, MEASUREMENT_ID);
+  await mockPublicApi(page);
+  await mockGoogle(page);
+
+  await page.goto("/en/events");
+  await openPreferences(page);
+  await page.getByRole("button", { name: "Allow analytics" }).click();
+  await expect
+    .poll(async () => (await pageViews(page)).length)
+    .toBe(1);
+  await page
+    .getByRole("button", { name: "Close analytics preferences" })
+    .click();
+
+  await page.locator('a[href^="/en/sign-in?"]').first().click();
+  await expect(page).toHaveURL(/\/en\/sign-in\?/);
+  await expect
+    .poll(() =>
+      page.evaluate(() => Reflect.get(window, `ga-disable-${"G-TEST123456"}`)),
+    )
+    .toBe(true);
+
+  await page.goBack();
+  await expect(page).toHaveURL(/\/en\/events$/);
+  await expect
+    .poll(async () => (await pageViews(page)).length)
+    .toBe(2);
+});
+
 test("withdrawal reaches other open tabs", async ({ context }) => {
   const first = await context.newPage();
   const second = await context.newPage();
@@ -370,6 +406,10 @@ test("withdrawal reaches other open tabs", async ({ context }) => {
       second.evaluate(() => Reflect.get(window, `ga-disable-${"G-TEST123456"}`)),
     )
     .toBe(false);
+  await openPreferences(second);
+  await expect(
+    second.getByText("Analytics is currently on in this browser."),
+  ).toBeVisible();
 
   await openPreferences(first);
   await first.getByRole("button", { name: "Withdraw consent" }).click();
@@ -378,4 +418,7 @@ test("withdrawal reaches other open tabs", async ({ context }) => {
       second.evaluate(() => Reflect.get(window, `ga-disable-${"G-TEST123456"}`)),
     )
     .toBe(true);
+  await expect(
+    second.getByText("Analytics is currently off in this browser."),
+  ).toBeVisible();
 });
