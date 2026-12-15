@@ -2,7 +2,7 @@
 
 > **Production · 2026-12-15** — Use `ubuntu@207.11.163.8` (`vps8`, hostname `vps-e29d0240`). Compose project `xauusd-shared82` runs in `/home/ubuntu/thetickbase-infra/xauusd-trading-monitor/infra`. The former `vps169` (`15.235.166.169`) is stopped and pending removal. Never deploy there or restart it for rollback.
 >
-> Preserve `/root/consolidate/overrides/xauusd-shared82.yml` in the live Compose order. Before recreating services, compare the live Compose file order with `/opt/infra/vps8-cutover/commands.json` and reconcile image and environment overrides. Do not replay the cutover pins after a release. The product release wrapper is absent on vps8 and the repository version checks the old hostname. Block this path until the wrapper and host checks are reviewed.
+> Preserve `/root/consolidate/overrides/xauusd-shared82.yml` in the live Compose order. Before recreating services, compare the live Compose file order with `/opt/infra/vps8-cutover/commands.json` and reconcile image and environment overrides. Do not replay the cutover pins after a release. Only the VPS 8 wrapper’s read-only `status` has been verified. Keep releases blocked until the shared controller supports isolated candidate rehearsal and the live overrides.
 
 Custody update2026-10-31: seven old `xauusd-public-api` containers (including the stopped migrator) and old PG/Redis volumes were archived, NAS-verified and retired. Current shared82 services, HomeLab200 writers, Pages, credentials and existing schedules were unchanged. Older retained-container claims below are historical. Use the [central custody record](/Users/lukesun/Projects/infra/docs/82-log-rotation-and-retirement-2026-10-31.md) for exact cold inputs; restore in isolation before any separately reviewed reverse transfer.
 
