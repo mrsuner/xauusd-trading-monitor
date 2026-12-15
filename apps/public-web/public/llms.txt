@@ -1,7 +1,47 @@
 # TickBase News
 
-> TickBase News publishes public event summaries about market-moving gold, macroeconomic, and geopolitical news.
+> TickBase News is the public news site of XAUUSD Event Radar. It publishes public-safe event summaries about market-moving gold (XAUUSD), macroeconomic, policy, energy, and geopolitical news, with severity, confirmation state, and source attribution. It is not investment or trading advice.
 
-## Start here
-- [Events](https://news.thetickbase.com/en/events): Public event feed.
-- [About](https://news.thetickbase.com/en/about): Editorial and product context.
+Site: https://news.thetickbase.com
+Languages: en (default), zh-Hant, ja, th — localized paths use /<lang>/..., for example https://news.thetickbase.com/zh-Hant/events
+
+## What the feed covers
+
+- Public event summaries grouped by severity: S (highest public priority), A (high), B (watch), C (context).
+- Confirmation states: confirmed, partially confirmed, unconfirmed, contradicted.
+- Public-safe fields only: event time, severity, confirmation state, public title and summary, content category, topic tags, mentioned actors, and public source links. Internal raw text, prompts, model usage, and private delivery state are not published.
+- A public raw source feed with cleaned original content, available summary/full translation, source attribution, and supporting items linked from event detail pages.
+- Topic pages and individual tag pages for browsing the public event stream.
+- Editorial methodology and disclaimers on the About page.
+
+## Public pages
+
+- [News home](https://news.thetickbase.com/): Redirects to the default English event feed.
+- [Public event feed](https://news.thetickbase.com/en/events): Paginated public event list. Supports search and URL filters for severity, category, and tag, plus pagination with page_size 20. Example high-impact view: https://news.thetickbase.com/en/events?severity=S
+- [Event detail](https://news.thetickbase.com/en/events/{eventId}): Public summary, severity and confirmation state, event time, category, tags and actors, source links, and supporting raw items.
+- [Raw source feed](https://news.thetickbase.com/en/raw): Public-safe raw source items with source-type, category, tag, and text filters.
+- [Raw item detail](https://news.thetickbase.com/en/raw/{rawItemId}): Cleaned original content, available translated summary/full translation, source attribution, and linked public events.
+- [Topics](https://news.thetickbase.com/en/topics): Topic tags currently present in the public event stream.
+- [Tag page](https://news.thetickbase.com/en/tags/{tag}): Public events for a single topic tag.
+- [About](https://news.thetickbase.com/en/about): System role, event severity levels, confirmation state, source background, data boundary, and disclaimer.
+- [Status](https://news.thetickbase.com/en/status): Public API health and public content overview statistics.
+- [Support](https://news.thetickbase.com/en/support): Voluntary donations for the free public feed; donations do not activate personal delivery.
+- [Mobile app](https://news.thetickbase.com/en/app): TheTickBase News mobile app landing page. App Store and Google Play downloads are shown as coming soon; there is no public store download link yet.
+
+## Account and subscription entry points
+
+These pages exist on the site; some require a TickBase account or are only available when News subscription features are enabled.
+
+- [Sign in](https://news.thetickbase.com/en/sign-in): Sign in to a TickBase account.
+- [Create account](https://news.thetickbase.com/en/register): Register a TickBase account.
+- [Reading preferences](https://news.thetickbase.com/en/reading-preferences): Requires a TickBase account. Sets the synced news content language (zh-Hant or en), minimum event priority (C, B, A, or S), and appearance (system, light, dark).
+- [News notifications](https://news.thetickbase.com/en/notifications): Available when the site's News subscription feature is enabled and the account has an active News subscription. Manages personal alerts for matching public events through a linked Telegram chat or browser push, with category, tag, minimum-severity, and delivery-language preferences.
+- [Daily digests](https://news.thetickbase.com/en/digests): Available under the same News subscription requirement. Lists daily shared topic digests for geopolitics, monetary policy, energy, and macro data in English and Traditional Chinese. Individual editions: [Digest detail](https://news.thetickbase.com/en/digests/{digestId}).
+- [TickBase dashboard](https://dashboard.thetickbase.com): Account and subscription management link shown in the account menu when News subscription features are enabled and the dashboard URL is configured.
+
+## Notes for agents
+
+- All public content pages are available under each supported language prefix (`/en/`, `/zh-Hant/`, `/ja/`, `/th/`). English is the default and the canonical examples above use `/en/`.
+- Subscription-only pages (/notifications, /digests, /digests/{digestId}) redirect to /<lang>/events when the site's News subscription feature is disabled; free pages (event feed, raw feed, topics, about, status, support, app, sign in/register, reading preferences) remain reachable.
+- No RSS/Atom feed endpoint is offered; the public content entry points are the pages listed above.
+- Related links: [TickBase](https://thetickbase.com) and [Content policy & complaints](https://thetickbase.com/content-policy).

@@ -579,3 +579,16 @@ npm run test:e2e:analytics
 cd apps/public-web
 E2E_BASE_URL=http://127.0.0.1:29171 npx playwright test e2e/events.spec.ts
 ```
+
+## 16. llms.txt
+
+`apps/public-web/public/llms.txt` is the source for `https://news.thetickbase.com/llms.txt`. It describes the actual public content scope (event feed, event detail, raw source feed, topics, status, support, mobile app landing page) and the account/subscription entry points that exist in the app, including their feature-flag and subscription requirements. Do not list routes or capabilities that are not implemented.
+
+Vite copies `public/llms.txt` into `dist/llms.txt`. `scripts/render-public-heads.mjs` (postbuild) fails the build if `dist/llms.txt` differs from `public/llms.txt`. `src/tests/llms-txt.test.ts` checks every TickBase News link against the route table in `src/routes.tsx` and verifies the required entry points are present.
+
+```bash
+cd apps/public-web
+npm test
+npm run build
+cmp public/llms.txt dist/llms.txt
+```

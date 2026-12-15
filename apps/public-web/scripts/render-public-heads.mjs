@@ -27,6 +27,9 @@ const appDescriptions = {
 const escapeHtml = (value) => value.replaceAll('&', '&amp;').replaceAll('"', '&quot;').replaceAll('<', '&lt;');
 const template = await readFile(path.join(dist, 'index.html'), 'utf8');
 const sitemap = await readFile(path.join(appRoot, 'public/sitemap.xml'), 'utf8');
+const llmsSource = await readFile(path.join(appRoot, 'public/llms.txt'), 'utf8');
+const llmsBuilt = await readFile(path.join(dist, 'llms.txt'), 'utf8');
+if (llmsSource !== llmsBuilt) throw new Error('dist/llms.txt does not match public/llms.txt');
 
 for (const [locale, names] of Object.entries(labels)) {
   for (const [index, route] of routes.entries()) {
