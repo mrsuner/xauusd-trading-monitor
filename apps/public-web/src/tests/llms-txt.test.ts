@@ -40,11 +40,8 @@ describe("public llms.txt", () => {
   it("covers the actual public and account entry points", () => {
     for (const path of [
       "/en/events",
-      "/en/events/{eventId}",
       "/en/raw",
-      "/en/raw/{rawItemId}",
       "/en/topics",
-      "/en/tags/{tag}",
       "/en/about",
       "/en/status",
       "/en/support",
@@ -54,9 +51,27 @@ describe("public llms.txt", () => {
       "/en/reading-preferences",
       "/en/notifications",
       "/en/digests",
-      "/en/digests/{digestId}",
     ]) {
       expect(source, `Missing ${path}`).toContain(`${ORIGIN}${path}`);
+    }
+    for (const template of [
+      "/en/events/{eventId}",
+      "/en/raw/{rawItemId}",
+      "/en/tags/{tag}",
+      "/en/digests/{digestId}",
+    ]) {
+      expect(source, `Missing route template ${template}`).toContain(template);
+    }
+  });
+
+  it("does not make placeholder URLs clickable", () => {
+    const markdownLinks = Array.from(
+      source.matchAll(/\[[^\]]+\]\(([^)]+)\)/g),
+      (match) => match[1],
+    );
+    expect(markdownLinks.length).toBeGreaterThan(0);
+    for (const link of markdownLinks) {
+      expect(link, `Placeholder in link ${link}`).not.toMatch(/[{}<>]/);
     }
   });
 
@@ -64,5 +79,11 @@ describe("public llms.txt", () => {
     expect(source).toMatch(/coming soon/i);
     expect(source).toMatch(/active News subscription/i);
     expect(source).toMatch(/News subscription feature is disabled/i);
+  });
+
+  it("does not claim unimplemented detail behavior", () => {
+    expect(source).not.toMatch(/grouped by severity/i);
+    expect(source).not.toMatch(/linked public events/i);
+    expect(source).not.toMatch(/Event detail.*confirmation state/i);
   });
 });
