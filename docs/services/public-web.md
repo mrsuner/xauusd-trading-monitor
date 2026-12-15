@@ -502,25 +502,17 @@ VITE_PUBLIC_API_BASE_URL=https://news-api.thetickbase.com npm run dev
 
 ### 13.2 Cloudflare Pages
 
-V1 建議設定：
+2026-12-15 起，`tickbase-news` 正式環境改由本機建置直傳。Git 預覽保留。發布前記錄目前正式部署 ID，核對網域、分支與正式版公開變數。從乾淨的儲存庫根目錄執行。
 
-```text
-Root directory: apps/public-web
-Build command: npm ci && npm run build
-Build output directory: dist
-Environment variables:
-  VITE_PUBLIC_API_BASE_URL=https://news-api.thetickbase.com
+```sh
+cd apps/public-web
+npm ci
+npm run build
+# Preserve live runtime settings and apply the reviewed measurement ID before upload.
+wrangler pages deploy dist --project-name tickbase-news --branch main --commit-hash "$(git rev-parse HEAD)"
 ```
 
-若需要 runtime override，可上傳 `public/env.js` 類似：
-
-```js
-window.__TICKBASE_NEWS_CONFIG__ = {
-  PUBLIC_API_BASE_URL: "https://news-api.thetickbase.com",
-  PUBLIC_WEB_DEMO: false,
-  PUBLIC_NEWS_SUBSCRIPTION_ENABLED: ""
-};
-```
+建置前明確傳入正式 `VITE_PUBLIC_API_BASE_URL`、語系與支援連結設定。上傳前將現行公開設定合併至 `dist/env.js`，只更新 `PUBLIC_GA_MEASUREMENT_ID`。空字串也會覆蓋建置值，請保留訂閱開關。不可將本機測試設定上傳。讀回正式部署成功狀態，驗證新聞頁及同意、撤回流程。失敗時回復該專案先前部署並重驗。
 
 `PUBLIC_NEWS_SUBSCRIPTION_ENABLED` 控制所有個人訂閱與付費功能入口（`News Pro`/`FREE` 標記、`/digests`、`/notifications`、`Account & subscription`、Web Push 自動註冊、`/app` 的每日摘要區塊）。只有 `true` 或 `"true"`（去空白、不分大小寫）會啟用，未設定即關閉；關閉時上述路由改導向 `/<lang>/events`。旗標在 render 時讀取，改 `env.js` 不需重建 bundle。免費功能（`/sign-in`、`/register`、`/reading-preferences`、公開內容）不受影響。
 
