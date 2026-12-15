@@ -1,5 +1,9 @@
 # XAUUSD VPS production authority
 
+> **Production · 2026-12-15** — Use `ubuntu@207.11.163.8` (`vps8`, hostname `vps-e29d0240`). Compose project `xauusd-shared82` runs in `/home/ubuntu/thetickbase-infra/xauusd-trading-monitor/infra`. The former `vps169` (`15.235.166.169`) is stopped and pending removal. Never deploy there or restart it for rollback.
+>
+> Preserve `/root/consolidate/overrides/xauusd-shared82.yml` in the live Compose order. Before recreating services, compare the live Compose file order with `/opt/infra/vps8-cutover/commands.json` and reconcile image and environment overrides. Do not replay the cutover pins after a release. The product release wrapper is absent on vps8 and the repository version checks the old hostname. Block this path until the wrapper and host checks are reviewed.
+
 Custody update2026-10-31: seven old `xauusd-public-api` containers (including the stopped migrator) and old PG/Redis volumes were archived, NAS-verified and retired. Current shared82 services, HomeLab200 writers, Pages, credentials and existing schedules were unchanged. Older retained-container claims below are historical. Use the [central custody record](/Users/lukesun/Projects/infra/docs/82-log-rotation-and-retirement-2026-10-31.md) for exact cold inputs; restore in isolation before any separately reviewed reverse transfer.
 
 
@@ -10,7 +14,7 @@ The [dedicated82 runbook](vps-deployment-dedicated82-historical.md) is historica
 ## Deployment coordinates
 
 - Local authority: `infra/docker-compose.shared82.yml`, `infra/scripts/shared82.py`.
-- VPS: `ubuntu@15.235.166.169:/home/ubuntu/thetickbase-infra/xauusd-trading-monitor/infra`.
+- VPS: `ubuntu@207.11.163.8:/home/ubuntu/thetickbase-infra/xauusd-trading-monitor/infra`.
 - New project: `xauusd-shared82`, four runtime services: public-api,
   notification-api, notification-horizon, notification-scheduler.
 - Shared PostgreSQL18.6: `shared-postgres:5432/xauusd_public` over
@@ -60,7 +64,7 @@ above the existing180s job timeout.
 
 ## Normal updates
 
-Use `infra/scripts/shared82-release.py`; on VPS82 it lives under the canonical
+Use `infra/scripts/shared82-release.py`; on the former VPS82 it lived under the canonical
 infra root above and runs with `sudo python3`. Real M9 native/candidate/runtime
 acceptance passed20:12:56Z. The
 [operator sequence](/Users/lukesun/Projects/infra/platform/82/maintenance/README.md)
