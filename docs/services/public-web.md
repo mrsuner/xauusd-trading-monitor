@@ -512,9 +512,11 @@ npm run build
 wrangler pages deploy dist --project-name tickbase-news --branch main --commit-hash "$(git rev-parse HEAD)"
 ```
 
-建置前明確傳入正式 `VITE_PUBLIC_API_BASE_URL`、語系與支援連結設定。上傳前將現行公開設定合併至 `dist/env.js`，只更新 `PUBLIC_GA_MEASUREMENT_ID`。空字串也會覆蓋建置值，請保留訂閱開關。不可將本機測試設定上傳。讀回正式部署成功狀態，驗證新聞頁及同意、撤回流程。失敗時回復該專案先前部署並重驗。
+建置前明確傳入正式 `VITE_PUBLIC_API_BASE_URL`、語系與支援連結設定。上傳前將現行公開設定合併至 `dist/env.js`，只更新 `PUBLIC_GA_MEASUREMENT_ID`。空字串也會覆蓋建置值，請保留訂閱與通行金鑰開關。不可將本機測試設定上傳。讀回正式部署成功狀態，驗證新聞頁及同意、撤回流程。失敗時回復該專案先前部署並重驗。
 
 `PUBLIC_NEWS_SUBSCRIPTION_ENABLED` 控制所有個人訂閱與付費功能入口（`News Pro`/`FREE` 標記、`/digests`、`/notifications`、`Account & subscription`、Web Push 自動註冊、`/app` 的每日摘要區塊）。只有 `true` 或 `"true"`（去空白、不分大小寫）會啟用，未設定即關閉；關閉時上述路由改導向 `/<lang>/events`。旗標在 render 時讀取，改 `env.js` 不需重建 bundle。免費功能（`/sign-in`、`/register`、`/reading-preferences`、公開內容）不受影響。
+
+`PUBLIC_NEWS_PASSKEY_SIGN_IN_ENABLED` 控制 `/<lang>/sign-in` 的網頁通行金鑰登入按鈕，預設關閉，只有 `true` 或 `"true"` 會啟用；旗標在 render 時讀取，改 `env.js` 不需重建 bundle。關閉時不影響匿名閱讀、帳密登入、註冊、閱讀偏好、Dashboard 或既有 `/me/news` 權限判斷。
 
 ## 14. 依賴安全：Firebase 傳遞 gRPC 告警
 
@@ -591,4 +593,19 @@ cd apps/public-web
 npm test
 npm run build
 cmp public/llms.txt dist/llms.txt
+```
+
+## 17. Web Passkey 登入（TickBase Account）
+
+News 只消費 TickBase Account 的網頁通行金鑰登入端點，不保存金鑰、不另發登入狀態，也不改變 `/me/news` 的訂閱權限判斷。Dashboard 仍是憑證建立、命名與撤銷的管理入口；News 登入頁的通行金鑰區塊連往 `ACCOUNT_DASHBOARD_URL/settings#passkeys`。
+
+- 開關：`PUBLIC_NEWS_PASSKEY_SIGN_IN_ENABLED`（`env.js` 執行時讀取，預設關閉）。另受 Account 端的 `PASSKEYS_NEWS_ENABLED` / `PASSKEYS_NEWS_LOGIN` 與瀏覽器 WebAuthn 支援控制。
+- 流程：沿用 `ACCOUNT_API_BASE_URL` 與 `accountRequest`，先取得 `GET /auth/web/csrf-token`，再 `POST /auth/web/passkeys/login/options`，於 `news.thetickbase.com` 執行 `navigator.credentials.get({ publicKey })`，序列化後 `POST /auth/web/passkeys/login/verify`。成功後丟棄舊 CSRF token（下一次 mutation 重新取得），清除前一個帳號的查詢快取，呼叫 `getAccountSession` 讀取 `/me/news`，再沿用既有登入導向與受限狀態。
+- 失敗處理：取消、不支援、422、429、403/404 顯示通用本地化訊息，不把 Account 錯誤內容寫入前端日誌，也不清除既有登入方式；密碼與 OTP 等復原路徑維持可用。CSRF 419 會清除快取 token 並重試一次。
+- 驗收：`npm run typecheck`、`npm test`、`npm run build`、`git diff --check`。Playwright 虛擬驗證器旅程使用本地 build、Playwright route 與同機兄弟庫 `tickbase/apps/account` 的真實 Laravel kernel（隔離 SQLite、`MAIL_MAILER=array`、免 listener）；`apps/public-web/e2e/support/account-kernel.php` 是測試橋接，不屬於正式執行路徑。可重跑腳本見 `.agent-tmp/T-20261216-29/verify.sh`。
+
+```bash
+cd apps/public-web
+E2E_BASE_URL=http://localhost:18103 TICKBASE_PASSKEY_E2E=1 \
+  npx playwright test e2e/passkey-sign-in.spec.ts --retries=0
 ```

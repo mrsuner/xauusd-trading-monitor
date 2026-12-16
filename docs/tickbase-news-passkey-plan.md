@@ -1,6 +1,6 @@
 # TickBase News 網頁通行金鑰登入計畫
 
-提案中，僅規劃網頁，未授權實作或部署。查核版本 `8af087367` · 2026-12-16
+本機已實作（未部署），僅規劃網頁。查核版本 `8af087367` · 更新 2026-12-16
 
 候選 RP ID `thetickbase.com` · Origin `https://news.thetickbase.com` · [WebAuthn](https://www.w3.org/TR/webauthn-3/)
 
