@@ -9,5 +9,7 @@ window.__TICKBASE_NEWS_CONFIG__ = {
   PUBLIC_SUPPORT_URLS: "en=https://ko-fi.com/alphablue,zh-Hant=https://ko-fi.com/alphablue",
   PUBLIC_GA_MEASUREMENT_ID: "", // Set a GA4 G-... id to enable opt-in analytics.
   // Paid News features (subscription UI, digests, push settings). Off unless "true".
-  PUBLIC_NEWS_SUBSCRIPTION_ENABLED: ""
+  PUBLIC_NEWS_SUBSCRIPTION_ENABLED: "",
+  // Web passkey sign-in on the sign-in page. Off unless "true".
+  PUBLIC_NEWS_PASSKEY_SIGN_IN_ENABLED: ""
 };

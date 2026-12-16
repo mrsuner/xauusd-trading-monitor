@@ -1,9 +1,11 @@
 import { Eye, EyeOff } from "lucide-react";
 import { FormEvent, useEffect, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { useI18n, useLanguage, useLocalizedPath } from "../../../i18n";
-import { AccountApiError } from "../domain/api";
-import { useAccountSession, useLogin, useRegister } from "../domain/queries";
+import { accountDashboardUrl } from "../../../config/account";
+import { isNewsPasskeySignInEnabled } from "../../../config/features";
+import { useI18n, useLanguage, useLocalizedPath, type Dictionary } from "../../../i18n";
+import { AccountApiError, PasskeyClientError, passkeySupported } from "../domain/api";
+import { useAccountSession, useLogin, usePasskeyLogin, useRegister } from "../domain/queries";
 
 export function AuthPage({ mode }: { mode: "login" | "register" }) {
   const t = useI18n().auth;
@@ -14,7 +16,9 @@ export function AuthPage({ mode }: { mode: "login" | "register" }) {
   const session = useAccountSession();
   const login = useLogin();
   const register = useRegister();
+  const passkeyLogin = usePasskeyLogin();
   const mutation = mode === "login" ? login : register;
+  const passkeyEnabled = mode === "login" && isNewsPasskeySignInEnabled() && passkeySupported();
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -30,6 +34,7 @@ export function AuthPage({ mode }: { mode: "login" | "register" }) {
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setLocalError(null);
+    passkeyLogin.reset();
 
     if (mode === "register" && password !== passwordConfirmation) {
       setLocalError(t.passwordMismatch);
@@ -53,8 +58,25 @@ export function AuthPage({ mode }: { mode: "login" | "register" }) {
     }
   }
 
+  async function signInWithPasskey() {
+    if (passkeyLogin.isPending) return;
+    setLocalError(null);
+    login.reset();
+    register.reset();
+    try {
+      await passkeyLogin.mutateAsync();
+      navigate(returnTo, { replace: true });
+    } catch {
+      // The passkey error is rendered below the passkey button.
+    }
+  }
+
   const error = localError ?? messageFor(mutation.error, t.genericError);
+  const passkeyError = passkeyLogin.error ? passkeyMessageFor(passkeyLogin.error, t) : null;
   const switchSearch = `?returnTo=${encodeURIComponent(returnTo)}`;
+  const dashboardPasskeyUrl = accountDashboardUrl
+    ? `${accountDashboardUrl.replace(/\/$/, "")}/settings#passkeys`
+    : "";
 
   return (
     <div className="mx-auto grid min-h-[calc(100dvh-4rem)] max-w-7xl place-items-center px-4 py-10 sm:px-6 lg:px-8">
@@ -66,6 +88,38 @@ export function AuthPage({ mode }: { mode: "login" | "register" }) {
         <p className="mt-3 text-sm leading-6 text-base-content/65">
           {mode === "login" ? t.signInBody : t.registerBody}
         </p>
+
+        {passkeyEnabled && (
+          <div className="mt-7 grid gap-3">
+            {passkeyError && (
+              <div className="alert alert-error py-3 text-sm" role="alert">
+                <span>{passkeyError}</span>
+              </div>
+            )}
+            <button
+              className="btn btn-outline w-full"
+              type="button"
+              onClick={signInWithPasskey}
+              disabled={passkeyLogin.isPending}
+            >
+              {passkeyLogin.isPending && <span className="loading loading-spinner loading-sm" />}
+              {passkeyLogin.isPending ? t.signingIn : t.passkeySignIn}
+            </button>
+            <div className="divider my-0 text-xs text-base-content/50">{t.passkeyDivider}</div>
+            {dashboardPasskeyUrl && (
+              <p className="text-center text-xs text-base-content/55">
+                <a
+                  className="link link-hover"
+                  href={dashboardPasskeyUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  {t.passkeyManage}
+                </a>
+              </p>
+            )}
+          </div>
+        )}
 
         <form className="mt-7 grid gap-5" onSubmit={submit}>
           {mode === "register" && (
@@ -174,6 +228,28 @@ function messageFor(error: unknown, fallback: string): string | null {
   if (!error) return null;
   if (error instanceof AccountApiError && error.fields && Object.keys(error.fields).length > 0) return null;
   return error instanceof Error ? error.message : fallback;
+}
+
+function passkeyMessageFor(error: unknown, t: Dictionary["auth"]): string {
+  if (error instanceof PasskeyClientError) {
+    return error.code === "cancelled" ? t.passkeyCancelled : t.passkeyUnavailable;
+  }
+  if (error instanceof AccountApiError) {
+    if (error.status === 429) return t.passkeyRateLimited;
+    if (error.status === 403 || error.status === 404) return t.passkeyUnavailable;
+    if (error.status === 422) return t.passkeyFailed;
+    return t.passkeyFailed;
+  }
+  if (
+    typeof DOMException !== "undefined" &&
+    error instanceof DOMException &&
+    (error.name === "NotAllowedError" ||
+      error.name === "AbortError" ||
+      error.name === "InvalidStateError")
+  ) {
+    return t.passkeyCancelled;
+  }
+  return t.passkeyFailed;
 }
 
 function FieldError({ error }: { error: string | null }) {

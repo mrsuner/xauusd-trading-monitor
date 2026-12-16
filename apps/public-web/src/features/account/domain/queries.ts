@@ -1,10 +1,19 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { getAccountSession, login, logout, register } from "./api";
+import { useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
+import type { AccountSession } from "./models";
+import { getAccountSession, login, loginWithPasskey, logout, register } from "./api";
 import { disableCurrentBrowser } from "../../notifications/domain/webPush";
 
 export const accountKeys = {
   session: ["account", "session"] as const
 };
+
+function resetAccountScope(client: QueryClient, session: AccountSession) {
+  // Login can switch identities without a prior logout; drop every cached
+  // account-scoped query (digests, preferences, notifications) before exposing
+  // the new session.
+  client.clear();
+  client.setQueryData(accountKeys.session, session);
+}
 
 export function useAccountSession() {
   return useQuery({
@@ -20,7 +29,17 @@ export function useLogin() {
   return useMutation({
     mutationFn: login,
     onSuccess: (session) => {
-      client.setQueryData(accountKeys.session, session);
+      resetAccountScope(client, session);
+    }
+  });
+}
+
+export function usePasskeyLogin() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: loginWithPasskey,
+    onSuccess: (session) => {
+      resetAccountScope(client, session);
     }
   });
 }
@@ -30,7 +49,7 @@ export function useRegister() {
   return useMutation({
     mutationFn: register,
     onSuccess: (session) => {
-      client.setQueryData(accountKeys.session, session);
+      resetAccountScope(client, session);
     }
   });
 }

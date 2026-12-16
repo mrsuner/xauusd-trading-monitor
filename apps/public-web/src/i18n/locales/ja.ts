@@ -108,6 +108,13 @@ export const ja = {
     haveAccount: "すでにアカウントをお持ちですか？",
     passwordMismatch: "確認用パスワードが一致しません。",
     genericError: "アカウントリクエストを完了できませんでした。",
+    passkeySignIn: "パスキーでログイン",
+    passkeyDivider: "または別の方法を使用",
+    passkeyCancelled: "パスキーの確認がキャンセルされたか利用できません。別のログイン方法を使用してください。",
+    passkeyFailed: "パスキーでのログインに失敗しました。別のログイン方法を使用してください。",
+    passkeyUnavailable: "このサイトではパスキーを利用できません。",
+    passkeyRateLimited: "パスキーの試行回数が多すぎます。しばらく待つか別の方法を使用してください。",
+    passkeyManage: "TickBase Dashboard でパスキーを管理",
   },
   reader: {
     eyebrow: "閲覧体験",

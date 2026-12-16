@@ -13,6 +13,7 @@ interface ImportMetaEnv {
   readonly VITE_FIREBASE_APP_ID?: string;
   readonly VITE_FIREBASE_VAPID_KEY?: string;
   readonly VITE_PUBLIC_NEWS_SUBSCRIPTION_ENABLED?: string;
+  readonly VITE_PUBLIC_NEWS_PASSKEY_SIGN_IN_ENABLED?: string;
   readonly VITE_PUBLIC_GA_MEASUREMENT_ID?: string;
 }
 
@@ -34,5 +35,6 @@ interface Window {
     FIREBASE_APP_ID?: string;
     FIREBASE_VAPID_KEY?: string;
     PUBLIC_NEWS_SUBSCRIPTION_ENABLED?: string | boolean;
+    PUBLIC_NEWS_PASSKEY_SIGN_IN_ENABLED?: string | boolean;
   };
 }

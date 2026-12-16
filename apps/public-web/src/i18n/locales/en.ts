@@ -108,6 +108,13 @@ export const en = {
     haveAccount: "Already have an account?",
     passwordMismatch: "The password confirmation does not match.",
     genericError: "The account request could not be completed.",
+    passkeySignIn: "Sign in with a passkey",
+    passkeyDivider: "or use another method",
+    passkeyCancelled: "Passkey prompt was cancelled or unavailable. Use another sign-in method.",
+    passkeyFailed: "Passkey sign-in failed. Use another sign-in method.",
+    passkeyUnavailable: "Passkeys are not available for this site.",
+    passkeyRateLimited: "Too many passkey attempts. Try again shortly or use another method.",
+    passkeyManage: "Manage passkeys in TickBase Dashboard",
   },
   reader: {
     eyebrow: "Your reading experience",

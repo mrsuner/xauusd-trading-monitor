@@ -105,6 +105,13 @@ export const zhHant = {
     haveAccount: "已經有帳戶？",
     passwordMismatch: "兩次輸入的密碼不一致。",
     genericError: "目前無法完成帳戶請求。",
+    passkeySignIn: "使用通行金鑰登入",
+    passkeyDivider: "或使用其他方式",
+    passkeyCancelled: "通行金鑰提示已取消或無法使用，請改用其他登入方式。",
+    passkeyFailed: "通行金鑰登入失敗，請改用其他登入方式。",
+    passkeyUnavailable: "此網站目前無法使用通行金鑰。",
+    passkeyRateLimited: "通行金鑰嘗試次數過多，請稍後再試或改用其他方式。",
+    passkeyManage: "在 TickBase Dashboard 管理通行金鑰",
   },
   reader: {
     eyebrow: "個人閱讀體驗",
