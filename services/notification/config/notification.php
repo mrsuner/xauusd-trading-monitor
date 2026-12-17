@@ -62,6 +62,9 @@ return [
             'developments' => 12,
         ],
         'model' => [
+            // Protocol selector. OpenRouter remains the default and rollback path;
+            // OpenAI uses the separate DIGEST_OPENAI_* credentials below.
+            'driver' => env('DIGEST_MODEL_DRIVER', 'openrouter'),
             'provider' => env('DIGEST_MODEL_PROVIDER', 'openrouter'),
             'base_url' => env('DIGEST_MODEL_BASE_URL', 'https://openrouter.ai/api/v1'),
             'api_key' => env('DIGEST_MODEL_API_KEY'),
@@ -69,6 +72,14 @@ return [
             'timeout_seconds' => (int) env('DIGEST_MODEL_TIMEOUT_SECONDS', 120),
             'reasoning_effort' => env('DIGEST_MODEL_REASONING_EFFORT', 'low'),
             'max_output_tokens' => (int) env('DIGEST_MODEL_MAX_OUTPUT_TOKENS', 1800),
+            'openai' => [
+                'base_url' => env('DIGEST_OPENAI_BASE_URL', 'https://api.openai.com/v1'),
+                'api_key' => env('DIGEST_OPENAI_API_KEY'),
+                'name' => env('DIGEST_OPENAI_MODEL'),
+                'timeout_seconds' => (int) env('DIGEST_OPENAI_TIMEOUT_SECONDS', 120),
+                'reasoning_effort' => env('DIGEST_OPENAI_REASONING_EFFORT', 'low'),
+                'max_output_tokens' => (int) env('DIGEST_OPENAI_MAX_OUTPUT_TOKENS', 1800),
+            ],
         ],
     ],
     'horizon_allowed_ips' => array_values(array_filter(array_map(

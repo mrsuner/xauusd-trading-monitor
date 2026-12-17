@@ -128,6 +128,97 @@ class DigestGenerationTest extends TestCase
             && $request['response_format']['json_schema']['strict'] === true);
     }
 
+    public function test_openai_driver_uses_completion_cap_and_omits_unsupported_fields(): void
+    {
+        $this->configureOpenAiDigest();
+        $eventId = (string) Str::uuid();
+        $edition = $this->edition($eventId);
+        Http::fakeSequence()
+            ->push($this->modelResponse('Daily energy', 'Overview', $eventId))
+            ->push($this->modelResponse('每日能源', '摘要', $eventId));
+
+        $this->assertNull(app(DigestGenerator::class)->generate($edition->id));
+
+        $edition->refresh();
+        $this->assertSame('published', $edition->status);
+        $this->assertSame('openai', $edition->model_provider);
+        $this->assertSame('gpt-6-luna', $edition->model_name);
+        $this->assertSame(22, $edition->model_prompt_tokens);
+        $this->assertSame(14, $edition->model_completion_tokens);
+        Http::assertSentCount(2);
+        Http::assertSent(function ($request): bool {
+            $data = $request->data();
+            $schema = $data['response_format']['json_schema']['schema'];
+            $eventIds = $schema['properties']['developments']['items']['properties']['event_ids'];
+
+            return $request->url() === 'https://api.openai.test/v1/chat/completions'
+                && $request->hasHeader('Authorization', 'Bearer openai-secret')
+                && $data['model'] === 'gpt-6-luna'
+                && $data['max_completion_tokens'] === 1234
+                && $data['reasoning_effort'] === 'medium'
+                && ! array_key_exists('max_tokens', $data)
+                && ! array_key_exists('temperature', $data)
+                && ! array_key_exists('provider', $data)
+                && ! array_key_exists('uniqueItems', $eventIds)
+                && $data['response_format']['json_schema']['strict'] === true;
+        });
+    }
+
+    public function test_openai_driver_records_request_id_header_and_usage(): void
+    {
+        $this->configureOpenAiDigest();
+        $eventId = (string) Str::uuid();
+        $edition = $this->edition($eventId);
+        $first = $this->modelResponse('Daily energy', 'Overview', $eventId);
+        unset($first['id']);
+        $second = $this->modelResponse('每日能源', '摘要', $eventId);
+        unset($second['id']);
+        Http::fakeSequence()
+            ->push($first, 200, ['x-request-id' => 'openai-header-request'])
+            ->push($second, 200, ['x-request-id' => 'openai-header-request']);
+
+        app(DigestGenerator::class)->generate($edition->id);
+
+        $edition->refresh();
+        $this->assertSame('published', $edition->status);
+        $this->assertSame(['openai-header-request'], $edition->model_request_ids);
+        $this->assertSame(22, $edition->model_prompt_tokens);
+        $this->assertSame(14, $edition->model_completion_tokens);
+    }
+
+    public function test_openai_driver_reports_truncated_output(): void
+    {
+        $this->configureOpenAiDigest();
+        $eventId = (string) Str::uuid();
+        $edition = $this->edition($eventId);
+        $response = $this->modelResponse('Daily energy', 'Overview', $eventId);
+        $response['choices'][0]['finish_reason'] = 'length';
+        Http::fakeSequence()->push($response);
+
+        $this->assertSame(60, app(DigestGenerator::class)->generate($edition->id));
+
+        $edition->refresh();
+        $this->assertSame('frozen', $edition->status);
+        $this->assertSame('digest_model_output_truncated', $edition->error_code);
+    }
+
+    public function test_openai_driver_reports_refusal(): void
+    {
+        $this->configureOpenAiDigest();
+        $eventId = (string) Str::uuid();
+        $edition = $this->edition($eventId);
+        $response = $this->modelResponse('Daily energy', 'Overview', $eventId);
+        $response['choices'][0]['message']['content'] = null;
+        $response['choices'][0]['message']['refusal'] = 'I cannot help with that.';
+        Http::fakeSequence()->push($response);
+
+        $this->assertSame(60, app(DigestGenerator::class)->generate($edition->id));
+
+        $edition->refresh();
+        $this->assertSame('frozen', $edition->status);
+        $this->assertSame('digest_model_refused', $edition->error_code);
+    }
+
     public function test_freeze_excludes_headline_only_event_without_a_summary(): void
     {
         Queue::fake();
@@ -245,6 +336,18 @@ class DigestGenerationTest extends TestCase
         $this->assertSame('published', DigestEdition::query()->sole()->status);
         Queue::assertNotPushed(GenerateDigestEdition::class);
         CarbonImmutable::setTestNow();
+    }
+
+    private function configureOpenAiDigest(): void
+    {
+        config([
+            'notification.digest.model.driver' => 'openai',
+            'notification.digest.model.openai.api_key' => 'openai-secret',
+            'notification.digest.model.openai.name' => 'gpt-6-luna',
+            'notification.digest.model.openai.base_url' => 'https://api.openai.test/v1',
+            'notification.digest.model.openai.reasoning_effort' => 'medium',
+            'notification.digest.model.openai.max_output_tokens' => 1234,
+        ]);
     }
 
     private function event(string $severity, int $score, CarbonImmutable $readyAt, array $domains, ?string $upstreamId = null, ?CarbonImmutable $eventTime = null): string
