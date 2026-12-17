@@ -64,6 +64,9 @@ return [
         'model' => [
             // Protocol selector. OpenRouter remains the default and rollback path;
             // OpenAI uses the separate DIGEST_OPENAI_* credentials below.
+            // Only an omitted key defaults to openrouter: an empty value stays ''
+            // and DigestModelClient fails closed with digest_model_driver_invalid,
+            // matching the shared82.py preflight rejection.
             'driver' => env('DIGEST_MODEL_DRIVER', 'openrouter'),
             'provider' => env('DIGEST_MODEL_PROVIDER', 'openrouter'),
             'base_url' => env('DIGEST_MODEL_BASE_URL', 'https://openrouter.ai/api/v1'),

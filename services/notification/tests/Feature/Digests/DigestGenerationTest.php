@@ -341,6 +341,69 @@ class DigestGenerationTest extends TestCase
         CarbonImmutable::setTestNow();
     }
 
+    public function test_digest_driver_env_semantics_match_the_shared82_preflight(): void
+    {
+        // shared82.py accepts an omitted key and an explicit openrouter/openai
+        // value, and rejects an empty-but-present value; Laravel must agree.
+        $this->assertSame('openrouter', $this->digestDriverFromEnv(null));
+        $this->assertSame('', $this->digestDriverFromEnv(''));
+        $this->assertSame('openrouter', $this->digestDriverFromEnv('openrouter'));
+        $this->assertSame('openai', $this->digestDriverFromEnv('openai'));
+    }
+
+    public function test_empty_digest_driver_fails_closed_before_any_model_call(): void
+    {
+        config([
+            'notification.digest.model.driver' => '',
+            'notification.digest.model.api_key' => 'secret',
+            'notification.digest.model.name' => 'model-test',
+            'notification.digest.model.base_url' => 'https://model.test/v1',
+        ]);
+        Http::fake();
+        $edition = $this->edition((string) Str::uuid());
+
+        $this->assertSame(60, app(DigestGenerator::class)->generate($edition->id));
+        $this->assertSame('frozen', $edition->fresh()->status);
+        $this->assertSame('digest_model_driver_invalid', $edition->fresh()->error_code);
+        Http::assertNothingSent();
+    }
+
+    public function test_missing_digest_driver_defaults_to_the_openrouter_route(): void
+    {
+        $this->assertOpenRouterPublish(null);
+    }
+
+    public function test_explicit_openrouter_digest_driver_uses_the_openrouter_route(): void
+    {
+        $this->assertOpenRouterPublish('openrouter');
+    }
+
+    private function assertOpenRouterPublish(?string $driver): void
+    {
+        $settings = [
+            'provider' => 'openrouter',
+            'base_url' => 'https://model.test/v1',
+            'api_key' => 'secret',
+            'name' => 'model-test',
+        ];
+        if ($driver !== null) {
+            $settings['driver'] = $driver;
+        }
+        config(['notification.digest.model' => $settings]);
+        $eventId = (string) Str::uuid();
+        $edition = $this->edition($eventId);
+        Http::fakeSequence()
+            ->push($this->modelResponse('Daily energy', 'Overview', $eventId))
+            ->push($this->modelResponse('每日能源', '摘要', $eventId));
+
+        $this->assertNull(app(DigestGenerator::class)->generate($edition->id));
+        $this->assertSame('published', $edition->fresh()->status);
+        Http::assertSent(fn ($request): bool => $request->url() === 'https://model.test/v1/chat/completions'
+            && $request['temperature'] === 0.2
+            && $request['max_tokens'] === 1800
+            && ! isset($request['max_completion_tokens']));
+    }
+
     private function configureOpenAiDigest(): void
     {
         config([
@@ -351,6 +414,35 @@ class DigestGenerationTest extends TestCase
             'notification.digest.model.openai.reasoning_effort' => 'medium',
             'notification.digest.model.openai.max_output_tokens' => 1234,
         ]);
+    }
+
+    /** Resolve the config-file driver for a synthetic environment value; null omits the key. */
+    private function digestDriverFromEnv(?string $value): mixed
+    {
+        $saved = [];
+        foreach (['_ENV', '_SERVER'] as $bag) {
+            $saved[$bag] = [
+                array_key_exists('DIGEST_MODEL_DRIVER', $GLOBALS[$bag]),
+                $GLOBALS[$bag]['DIGEST_MODEL_DRIVER'] ?? null,
+            ];
+            if ($value === null) {
+                unset($GLOBALS[$bag]['DIGEST_MODEL_DRIVER']);
+            } else {
+                $GLOBALS[$bag]['DIGEST_MODEL_DRIVER'] = $value;
+            }
+        }
+
+        try {
+            return (require config_path('notification.php'))['digest']['model']['driver'];
+        } finally {
+            foreach ($saved as $bag => [$existed, $old]) {
+                if ($existed) {
+                    $GLOBALS[$bag]['DIGEST_MODEL_DRIVER'] = $old;
+                } else {
+                    unset($GLOBALS[$bag]['DIGEST_MODEL_DRIVER']);
+                }
+            }
+        }
     }
 
     private function event(string $severity, int $score, CarbonImmutable $readyAt, array $domains, ?string $upstreamId = null, ?CarbonImmutable $eventTime = null): string
