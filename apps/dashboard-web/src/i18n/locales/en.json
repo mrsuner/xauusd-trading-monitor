@@ -289,7 +289,8 @@
       "avgLatency": "avg latency {{ms}}ms"
     },
     "filter": {
-      "provider": "AI provider",
+      "provider": "Normalizer AI provider",
+      "providerScope": "Only normalizer-classifier calls are included. Digest usage is recorded in notification digest editions and is not part of this filter.",
       "allProviders": "All providers",
       "allL1": "All L1 statuses",
       "allL2": "All L2 statuses",

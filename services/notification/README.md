@@ -62,6 +62,19 @@ truncated output, and incomplete responses as distinct error codes. Keep the
 strict JSON schema; `DigestGenerator::validate()` still enforces citation
 uniqueness and allowed event IDs.
 
+OpenAI `max_completion_tokens` also covers reasoning tokens. The OpenAI digest
+default is `DIGEST_OPENAI_MAX_OUTPUT_TOKENS=4096` with
+`DIGEST_OPENAI_REASONING_EFFORT=low`. Before staging/live smoke, inspect the
+per-edition usage and confirm there is no truncated output; a
+`finish_reason=length` is surfaced as `digest_model_output_truncated`, not
+accepted. Raise the cap or lower effort and remeasure if reasoning consumes most
+of it.
+
+Digest usage is stored on `digest_editions` (`model_prompt_tokens`,
+`model_completion_tokens`, `model_latency_ms`, `model_request_ids`) and is not
+written to the private `ai_model_calls` table. The dashboard AI usage page and
+its provider filter therefore cover `normalizer-classifier` only.
+
 Notification semantic dedupe is intentionally not part of this migration:
 `NOTIFICATION_DEDUP_*` continues to use the OpenRouter Decisions/JEV endpoint and
 its `usage.cost` gate. Changing dedupe requires a separate contract, pricing

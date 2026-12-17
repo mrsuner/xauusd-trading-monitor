@@ -300,7 +300,7 @@ V1 不提供 hard delete，archive 只會讓 source 退出 active registry，歷
 
 主要元素：
 
-- AI usage provider filter：可選全部、`openrouter`、`ollama_cloud`、`openai`；切換後 summary cards 與 by layer 都只顯示該 provider 的 24h 用量。
+- AI usage provider filter：可選全部、`openrouter`、`ollama_cloud`、`openai`；切換後 summary cards 與 by layer 都只顯示該 provider 的 24h 用量。此 filter 與整個 AI usage 區塊只涵蓋 `normalizer-classifier` 的 `ai_model_calls`；digest 用量記錄在 notification 的 digest editions，不會出現在這裡。
 - AI usage summary cards：
   - 24h call count / failure count
   - input / output / total tokens

@@ -107,6 +107,11 @@ def validate(model):
             required=dict(DB_CONNECTION='pgsql',DB_SEARCH_PATH='notify,public',REDIS_HOST='shared-redis-state',REDIS_USERNAME='xauusd_state',REDIS_DB='0',REDIS_CACHE_DB='0',
                           REDIS_URL='',REDIS_PREFIX='xauusd:',HORIZON_PREFIX='xauusd:horizon:',CACHE_STORE='redis',REDIS_QUEUE_RETRY_AFTER='240')
             require(all(e.get(k)==v for k,v in required.items()),'Notification state binding mismatch')
+            driver=(e.get('DIGEST_MODEL_DRIVER') or 'openrouter').strip().lower()
+            require(driver in {'openrouter','openai'},'Digest model driver mismatch')
+            if driver=='openai':
+                require(bool((e.get('DIGEST_OPENAI_API_KEY') or '').strip())
+                        and bool((e.get('DIGEST_OPENAI_MODEL') or '').strip()),'Digest OpenAI credentials missing')
             require(s.get('stop_signal')==('SIGINT' if name=='notification-api' else 'SIGTERM'),'CLI stop signal mismatch')
         if name=='notification-migrate':
             e=s['environment']

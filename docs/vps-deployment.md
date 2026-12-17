@@ -62,6 +62,53 @@ All runtime containers use init; notification HTTP stops with SIGINT, while
 Horizon/scheduler use SIGTERM. Horizon retry_after and stop grace are240s,
 above the existing180s job timeout.
 
+### Notification digest provider wiring
+
+The three notification runtime services (`notification-api`,
+`notification-horizon`, `notification-scheduler`) read the single private
+`SHARED82_NOTIFICATION_ENV` file. The repository Compose maps normalizer
+`OPENAI_*` only; digest credentials are separate and must not reuse a normalizer
+key or the OpenRouter digest key.
+
+Before a release that enables direct OpenAI digests, verify on the server without
+printing values:
+
+```bash
+test "$(stat -c '%a' .env.shared82.notification)" = 600
+grep -qx 'DIGEST_MODEL_DRIVER=openai' .env.shared82.notification
+grep -q '^DIGEST_OPENAI_API_KEY=.' .env.shared82.notification
+grep -q '^DIGEST_OPENAI_MODEL=.' .env.shared82.notification
+python3 infra/scripts/shared82.py config
+```
+
+`shared82.py config` rejects a `DIGEST_MODEL_DRIVER` outside `openrouter|openai`
+and rejects `openai` when either `DIGEST_OPENAI_API_KEY` or
+`DIGEST_OPENAI_MODEL` is empty. The private inputs stay owner-only; never commit
+them or paste their values into a report.
+
+Required keys for the direct OpenAI path:
+
+- `DIGEST_MODEL_DRIVER=openai`
+- `DIGEST_OPENAI_API_KEY=<owner-only secret>`
+- `DIGEST_OPENAI_MODEL=<owner-approved model>`
+- optional `DIGEST_OPENAI_BASE_URL`, `DIGEST_OPENAI_TIMEOUT_SECONDS`,
+  `DIGEST_OPENAI_REASONING_EFFORT=low`, `DIGEST_OPENAI_MAX_OUTPUT_TOKENS=4096`
+
+`max_completion_tokens` counts reasoning plus visible output. Before live smoke,
+check each digest edition's token usage and confirm no
+`digest_model_output_truncated`; for normalizer, check
+`ai_model_calls.usage_json.reasoning_tokens` and confirm no `finish_reason=length`.
+Raise the cap or lower effort, then remeasure.
+
+Rollback is env-only; it changes no image, migration, or database:
+
+1. Set `DIGEST_MODEL_DRIVER=openrouter` in `.env.shared82.notification`.
+2. Keep the existing OpenRouter `DIGEST_MODEL_API_KEY` / `DIGEST_MODEL_NAME`
+   values; do not copy them into the `DIGEST_OPENAI_*` keys.
+3. Recreate the three notification runtime services through the approved
+   shared82 operator sequence, then rerun `shared82.py config` and the normal
+   health and Horizon checks.
+
 ## Normal updates
 
 Use `infra/scripts/shared82-release.py`; on the former VPS82 it lived under the canonical

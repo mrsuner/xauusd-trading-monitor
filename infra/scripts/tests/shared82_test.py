@@ -60,6 +60,15 @@ class Shared82Test(unittest.TestCase):
         self.rejects(lambda m:m['services']['public-api'].update(ports=[{'target':8080,'published':'8080'}]))
         self.rejects(lambda m:m['services']['notification-api']['volumes'][0].update(read_only=False))
 
+    def test_digest_openai_requires_its_own_credentials(self):
+        self.rejects(lambda m:m['services']['notification-api']['environment'].update(DIGEST_MODEL_DRIVER='openai'))
+        self.rejects(lambda m:m['services']['notification-api']['environment'].update(DIGEST_MODEL_DRIVER='legacy'))
+        valid=copy.deepcopy(self.model)
+        for name in ('notification-api','notification-horizon','notification-scheduler'):
+            valid['services'][name]['environment'].update(DIGEST_MODEL_DRIVER='openai',
+                DIGEST_OPENAI_API_KEY='synthetic-digest-key',DIGEST_OPENAI_MODEL='synthetic-digest-model')
+        CFG.validate(valid)
+
     def test_public_entrypoint_rejects_runtime_migration_and_wrong_role(self):
         env=dict(XAUUSD_SHARED82_ROLE='public-runtime',PUBLIC_DATABASE_URL='postgresql://xauusd_runtime:fake@shared-postgres:5432/xauusd_public')
         PUBLIC.validate(env,['public-api','run'])

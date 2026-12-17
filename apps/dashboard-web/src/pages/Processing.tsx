@@ -197,6 +197,7 @@ export function Processing() {
           ))}
         </select>
       </div>
+      <p className="mb-3 text-right text-xs text-base-content/50">{t("processing.filter.providerScope")}</p>
 
       <section className="mb-4 grid gap-3 md:grid-cols-2 xl:grid-cols-4">
         <div className="rounded border border-base-300 bg-base-100 p-4 shadow-sm">

@@ -289,7 +289,8 @@
       "avgLatency": "平均延遲 {{ms}}ms"
     },
     "filter": {
-      "provider": "AI provider",
+      "provider": "Normalizer AI provider",
+      "providerScope": "僅統計 normalizer-classifier 的呼叫；digest 模型用量記錄在 notification digest editions，不包含在此篩選。",
       "allProviders": "全部 provider",
       "allL1": "全部 L1 狀態",
       "allL2": "全部 L2 狀態",

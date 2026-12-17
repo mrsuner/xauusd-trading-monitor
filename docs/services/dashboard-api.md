@@ -190,7 +190,7 @@ hours=24
 provider=openai
 ```
 
-`provider` 為可選值；空白表示全部。帶值時 totals、by_model、by_layer、by_source 都只計該 provider，回應也會回填 `provider` 供 UI 確認。
+`provider` 為可選值；空白表示全部。帶值時 totals、by_model、by_layer、by_source 都只計該 provider，回應也會回填 `provider` 供 UI 確認。此端點只讀 `ai_model_calls`，也就是 `normalizer-classifier` 的 Layer 1／Layer 2 呼叫；notification 的 digest 用量記錄在 `notify.digest_editions`，不在 `ai_model_calls`，因此不受此 filter 或 totals 涵蓋。
 
 回傳：
 
