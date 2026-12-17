@@ -173,6 +173,40 @@ async def test_openai_rejects_incomplete_or_refused_answers(monkeypatch, failure
     assert caught.value.usage.success is False
 
 
+@pytest.mark.parametrize("parts,accepted", [
+    ([{"type": "text", "text": "{\"is_relevant\": false, \"relevance_score\": 20, \"event_type\": \"OTHER\", "
+                               "\"claim_direction\": \"neutral\", \"summaries\": [{\"language\": \"zh-Hant\", "
+                               "\"summary\": \"測試新聞。\"}], \"primary_domain\": null, \"relevant_domains\": [], "
+                               "\"requires_confirmation\": true}"}], True),
+    ([{"type": "reasoning", "text": "{\"is_relevant\": false, \"relevance_score\": 20, \"event_type\": \"OTHER\", "
+                                    "\"claim_direction\": \"neutral\", \"summaries\": [{\"language\": \"zh-Hant\", "
+                                    "\"summary\": \"測試新聞。\"}], \"primary_domain\": null, \"relevant_domains\": [], "
+                                    "\"requires_confirmation\": true}"}], False),
+    ([{"type": "reasoning", "text": "thinking"},
+      {"type": "text", "text": "{\"is_relevant\": false, \"relevance_score\": 20, \"event_type\": \"OTHER\", "
+                               "\"claim_direction\": \"neutral\", \"summaries\": [{\"language\": \"zh-Hant\", "
+                               "\"summary\": \"測試新聞。\"}], \"primary_domain\": null, \"relevant_domains\": [], "
+                               "\"requires_confirmation\": true}"}], True),
+])
+async def test_openai_content_parts_only_use_text(monkeypatch, parts, accepted):
+    client = build_model_client(settings(
+        CLASSIFICATION_MODEL_PROVIDER="openai", OPENAI_API_KEY="openai-key",
+        OPENAI_CLASSIFICATION_MODEL="gpt-6-luna",
+    ))
+    body = {"choices": [{"finish_reason": "stop", "message": {"content": parts}}]}
+
+    async def fake_post(payload, **kwargs):
+        return body
+
+    monkeypatch.setattr(client, "_post_chat_completions", fake_post)
+    if accepted:
+        response = await client.classify(*make_objects())
+        assert response.result.relevance_score == 20
+    else:
+        with pytest.raises(ModelClientError, match="missing OpenAI final answer"):
+            await client.classify(*make_objects())
+
+
 def test_openrouter_identity_is_explicit_under_custom_endpoint():
     client = build_model_client(settings(CLOUD_MODEL_BASE_URL="https://api.example.test/v1"))
     assert client.api_provider == "openrouter"

@@ -119,7 +119,13 @@ class OpenAIClient:
         # reasoning content is never the answer.
         content = message.get("content")
         if isinstance(content, list):
-            content = "".join(part.get("text", "") if isinstance(part, dict) else str(part) for part in content)
+            content = "".join(
+                part.get("text", "")
+                for part in content
+                if isinstance(part, dict)
+                and part.get("type") in {"text", "output_text"}
+                and isinstance(part.get("text"), str)
+            )
         if not isinstance(content, str) or not content.strip():
             raise ValueError("missing OpenAI final answer")
         return content
