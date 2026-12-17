@@ -507,7 +507,7 @@ OpenRouter 既有 `CLOUD_MODEL_*`（Layer 2）與 `TRANSLATION_MODEL_*`（Layer 
 
 Ollama Cloud 各 Layer 使用 `OLLAMA_CLOUD_CLASSIFICATION_MODEL`／`OLLAMA_CLOUD_TRANSLATION_MODEL`、各自 timeout 與可選 reasoning effort。只在啟用對應 route 時檢查 key／model；預設不送 reasoning 參數。`TRANSLATION_FALLBACK_MODEL_NAME` 指定備援 provider 的 model。若 fallback provider 是 OpenRouter，使用 `TRANSLATION_MODEL_*`；若為 Ollama Cloud，使用 `OLLAMA_*`；若為 OpenAI，使用 `OPENAI_*` 的翻譯設定。
 
-OpenAI direct 各 Layer 使用 `OPENAI_CLASSIFICATION_MODEL`／`OPENAI_TRANSLATION_MODEL`、各自 timeout 與可選 reasoning effort。`OPENAI_API_KEY`、base URL、model 必須明確設定；若 fallback provider 是 OpenAI，使用同一組 `OPENAI_*` 設定。`OPENAI_MODEL_RESPONSE_FORMAT` 預設 `json_schema`，可改為 `json_object`／`text`／`none`。
+OpenAI direct 各 Layer 使用 `OPENAI_CLASSIFICATION_MODEL`／`OPENAI_TRANSLATION_MODEL`、各自 timeout 與可選 reasoning effort。`OPENAI_API_KEY` 與 model 必須明確設定；`OPENAI_BASE_URL` 預設 `https://api.openai.com/v1`，可覆寫。若 fallback provider 是 OpenAI，使用同一組 `OPENAI_*` 設定。`OPENAI_MODEL_RESPONSE_FORMAT` 預設 `json_schema`，可改為 `json_object`／`text`／`none`。
 
 OpenRouter 解析會拒絕已知非正常 `finish_reason`／refusal，即使 content 是有效 JSON；缺 finish_reason 時保留既有相容行為。
 
