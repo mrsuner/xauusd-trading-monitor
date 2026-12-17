@@ -153,12 +153,15 @@ class DigestGenerationTest extends TestCase
 
             return $request->url() === 'https://api.openai.test/v1/chat/completions'
                 && $request->hasHeader('Authorization', 'Bearer openai-secret')
+                && ! $request->hasHeader('HTTP-Referer')
+                && ! $request->hasHeader('X-Title')
                 && $data['model'] === 'gpt-6-luna'
                 && $data['max_completion_tokens'] === 1234
                 && $data['reasoning_effort'] === 'medium'
                 && ! array_key_exists('max_tokens', $data)
                 && ! array_key_exists('temperature', $data)
                 && ! array_key_exists('provider', $data)
+                && ! array_key_exists('reasoning', $data)
                 && ! array_key_exists('uniqueItems', $eventIds)
                 && $data['response_format']['json_schema']['strict'] === true;
         });
