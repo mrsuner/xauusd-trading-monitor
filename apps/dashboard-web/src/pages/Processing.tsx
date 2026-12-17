@@ -36,6 +36,18 @@ function formatUsd(value?: string | number | null) {
   return `$${Number(value || 0).toFixed(6)}`;
 }
 
+function formatCost(
+  row: { call_count?: number; unpriced_call_count?: number; estimated_cost_usd?: string | number | null } | undefined,
+  unknownLabel: string
+) {
+  if (!row) return formatUsd(undefined);
+  const calls = Number(row.call_count || 0);
+  const unpriced = Number(row.unpriced_call_count || 0);
+  if (calls > 0 && unpriced >= calls) return unknownLabel;
+  const cost = formatUsd(row.estimated_cost_usd);
+  return unpriced > 0 ? `${cost}+` : cost;
+}
+
 function LayerBlock({
   title,
   status,
@@ -201,8 +213,12 @@ export function Processing() {
         </div>
         <div className="rounded border border-base-300 bg-base-100 p-4 shadow-sm">
           <div className="text-xs uppercase text-base-content/50">{t("processing.stat.estCost")}</div>
-          <div className="mt-1 text-2xl font-semibold">{formatUsd(aiUsage.data?.totals.estimated_cost_usd)}</div>
-          <div className="mt-1 text-xs text-base-content/55">{t("processing.stat.costBasis")}</div>
+          <div className="mt-1 text-2xl font-semibold">{formatCost(aiUsage.data?.totals, t("processing.stat.costUnknown"))}</div>
+          <div className="mt-1 text-xs text-base-content/55">
+            {(aiUsage.data?.totals.unpriced_call_count ?? 0) > 0
+              ? t("processing.stat.costUnpriced", { count: aiUsage.data?.totals.unpriced_call_count })
+              : t("processing.stat.costBasis")}
+          </div>
         </div>
         <div className="rounded border border-base-300 bg-base-100 p-4 shadow-sm">
           <div className="text-xs uppercase text-base-content/50">{t("processing.stat.topModel")}</div>
@@ -224,7 +240,7 @@ export function Processing() {
                 <div className="mb-1 font-semibold text-base-content">{layer.ai_layer}</div>
                 <div className="grid gap-1 text-base-content/65">
                   <span>{t("processing.byLayer.calls", { count: layer.call_count, failed: layer.failure_count })}</span>
-                  <span>{t("processing.byLayer.tokensCost", { tokens: formatCompactNumber(layer.total_tokens), cost: formatUsd(layer.estimated_cost_usd) })}</span>
+                  <span>{t("processing.byLayer.tokensCost", { tokens: formatCompactNumber(layer.total_tokens), cost: formatCost(layer, t("processing.stat.costUnknown")) })}</span>
                   <span>{t("processing.byLayer.avgLatency", { ms: layer.avg_latency_ms ?? "-" })}</span>
                 </div>
               </div>

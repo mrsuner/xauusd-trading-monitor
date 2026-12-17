@@ -13,8 +13,8 @@ from .models import AIModelCallUsage
 
 PRICE_PER_MILLION: dict[tuple[str, str], tuple[Decimal, Decimal]] = {
     ("openrouter", "openai/gpt-6-luna"): (Decimal("0.10"), Decimal("0.50")),
-    # OpenAI direct pilot price; replace with the owner-approved contract before live rollout.
-    ("openai", "gpt-6-luna"): (Decimal("0.10"), Decimal("0.50")),
+    # Direct OpenAI pricing is intentionally absent until the owner ratifies the
+    # contract rates. Unknown cost must stay null, never a placeholder estimate.
     ("openai_compatible", "gpt-5.4-mini"): (Decimal("0.75"), Decimal("4.5")),
     ("openrouter", "openai/gpt-oss-20b"): (Decimal("0.029"), Decimal("0.14")),
     ("openrouter", "openai/gpt-oss-20b:free"): (Decimal("0"), Decimal("0")),

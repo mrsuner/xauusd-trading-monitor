@@ -276,6 +276,8 @@
       "tokensInOut": "in {{in}} / out {{out}}",
       "estCost": "estimated cost / 24h",
       "costBasis": "based on configured model pricing",
+      "costUnknown": "n/a",
+      "costUnpriced": "{{count}} unpriced calls excluded",
       "topModel": "top model",
       "noCalls": "no calls",
       "tokensCount": "{{count}} tokens"

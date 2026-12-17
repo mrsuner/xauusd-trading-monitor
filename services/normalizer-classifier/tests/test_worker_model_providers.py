@@ -157,7 +157,7 @@ async def test_openai_worker_uses_direct_usage_and_no_cross_provider_fallback(mo
     classified = await worker.model_client.classify(*make_objects())
     translated = await worker.translation_model_clients[0].summarize_and_translate(*make_objects())
     assert classified.usage.provider == translated.usage.provider == "openai"
-    assert classified.usage.estimated_cost_usd == Decimal("0.00006")
+    assert classified.usage.estimated_cost_usd is None
     assert classified.usage.usage_json["reasoning_tokens"] == 64
 
 

@@ -436,6 +436,7 @@ class DashboardRepository:
               coalesce(sum(output_tokens), 0) as output_tokens,
               coalesce(sum(total_tokens), 0) as total_tokens,
               coalesce(sum(estimated_cost_usd), 0) as estimated_cost_usd,
+              count(*) filter (where estimated_cost_usd is null) as unpriced_call_count,
               round(avg(latency_ms))::integer as avg_latency_ms
             from ai_model_calls
             where created_at >= now() - (%(hours)s * interval '1 hour')
@@ -455,6 +456,7 @@ class DashboardRepository:
               coalesce(sum(output_tokens), 0) as output_tokens,
               coalesce(sum(total_tokens), 0) as total_tokens,
               coalesce(sum(estimated_cost_usd), 0) as estimated_cost_usd,
+              count(*) filter (where estimated_cost_usd is null) as unpriced_call_count,
               round(avg(latency_ms))::integer as avg_latency_ms
             from ai_model_calls
             where created_at >= now() - (%(hours)s * interval '1 hour')
@@ -474,6 +476,7 @@ class DashboardRepository:
               coalesce(sum(output_tokens), 0) as output_tokens,
               coalesce(sum(total_tokens), 0) as total_tokens,
               coalesce(sum(estimated_cost_usd), 0) as estimated_cost_usd,
+              count(*) filter (where estimated_cost_usd is null) as unpriced_call_count,
               round(avg(latency_ms))::integer as avg_latency_ms
             from ai_model_calls
             where created_at >= now() - (%(hours)s * interval '1 hour')
@@ -497,6 +500,7 @@ class DashboardRepository:
               coalesce(sum(c.output_tokens), 0) as output_tokens,
               coalesce(sum(c.total_tokens), 0) as total_tokens,
               coalesce(sum(c.estimated_cost_usd), 0) as estimated_cost_usd,
+              count(*) filter (where c.estimated_cost_usd is null) as unpriced_call_count,
               round(avg(c.latency_ms))::integer as avg_latency_ms
             from ai_model_calls c
             left join sources s on s.id = c.source_id

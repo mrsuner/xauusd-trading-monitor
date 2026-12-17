@@ -39,6 +39,7 @@ export type AIUsageBreakdown = {
   output_tokens: number;
   total_tokens: number;
   estimated_cost_usd: string | number;
+  unpriced_call_count?: number;
   avg_latency_ms?: number | null;
 };
 

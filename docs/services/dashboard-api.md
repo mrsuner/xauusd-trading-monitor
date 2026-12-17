@@ -194,7 +194,7 @@ provider=openai
 
 回傳：
 
-- totals：call count、success/failure、input/output/total token、estimated cost、average latency。
+- totals：call count、success/failure、input/output/total token、estimated cost、`unpriced_call_count`、average latency。`unpriced_call_count` 是 `estimated_cost_usd is null` 的呼叫數；未知成本不以 placeholder 價格推估。
 - by_model：按 provider / model / route 分組。
 - by_layer：按 `translation_summary` / `classification_reasoning` 分組。
 - by_source：按 source 分組，用於找出最消耗 AI call 的消息源。

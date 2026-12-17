@@ -268,7 +268,7 @@ Token 來源：
 
 1. 優先使用 OpenAI-compatible response 的 `usage.prompt_tokens`、`usage.completion_tokens`、`usage.total_tokens`。
 2. 若 provider 未回 usage，使用 `tiktoken` 估算 input / output token，並在 `usage_json.estimated = true` 標記。
-3. 成本依 `usage.py` 的已知 provider／model 單價估算，並非帳單權威。Ollama Cloud 尚無本系統確認的單價，`estimated_cost_usd=null`；未知不等於免費。缺 input／output 時不將未知量當零推導 total 或完整成本；tokenizer／cache 失敗仍保留原始模型結果／錯誤與 usage attempt，未知 token 保持 null，`usage_json.estimation_errors` 保存估算錯誤類別。OpenAI direct 目前以 pilot 價表估算（`gpt-6-luna` 0.10／0.50 USD per million tokens），上線前必須換成 owner 核定的合約價；provider 回報的 reasoning token 另存 `usage_json.reasoning_tokens`。
+3. 成本依 `usage.py` 的已知 provider／model 單價估算，並非帳單權威。Ollama Cloud 與 OpenAI direct 目前都沒有本系統確認的單價，`estimated_cost_usd=null`；未知不等於免費，也不以 placeholder 價格估算。缺 input／output 時不將未知量當零推導 total 或完整成本；tokenizer／cache 失敗仍保留原始模型結果／錯誤與 usage attempt，未知 token 保持 null，`usage_json.estimation_errors` 保存估算錯誤類別。OpenRouter 的已知單價仍會估算。Dashboard 以 `unpriced_call_count` 標示未計價呼叫；全部未計價時顯示 `n/a`，部分未計價時在金額後加 `+`。provider 回報的 reasoning token 另存 `usage_json.reasoning_tokens`。
 
 `request_hash` 用於排查重複 call；DB usage 不保存完整 prompt。DEBUG HTTP log 會含請求與回應內容，憑證欄位有遮罩。
 

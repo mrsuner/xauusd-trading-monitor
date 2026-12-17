@@ -304,7 +304,7 @@ V1 不提供 hard delete，archive 只會讓 source 退出 active registry，歷
 - AI usage summary cards：
   - 24h call count / failure count
   - input / output / total tokens
-  - estimated cost
+  - estimated cost；未定價呼叫全部時顯示 `n/a`，部分未定價時金額後加 `+`
   - top model
 - AI usage by layer：
   - `translation_summary`

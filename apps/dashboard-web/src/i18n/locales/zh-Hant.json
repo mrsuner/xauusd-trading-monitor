@@ -276,6 +276,8 @@
       "tokensInOut": "輸入 {{in}} / 輸出 {{out}}",
       "estCost": "預估成本 / 24h",
       "costBasis": "依據設定的模型定價",
+      "costUnknown": "未定價",
+      "costUnpriced": "{{count}} 次未定價呼叫未計入",
       "topModel": "主要模型",
       "noCalls": "無呼叫",
       "tokensCount": "{{count}} 個 token"

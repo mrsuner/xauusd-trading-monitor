@@ -116,7 +116,7 @@ async def test_openai_classification_uses_bare_model_without_openrouter_fields(m
     assert payload["response_format"]["type"] == "json_schema"
     assert payload["response_format"]["json_schema"]["strict"] is True
     assert response.usage.provider == "openai"
-    assert response.usage.estimated_cost_usd == Decimal("0.00006")
+    assert response.usage.estimated_cost_usd is None
     assert response.usage.usage_json["reasoning_tokens"] == 64
 
 
