@@ -107,7 +107,9 @@ def validate(model):
             required=dict(DB_CONNECTION='pgsql',DB_SEARCH_PATH='notify,public',REDIS_HOST='shared-redis-state',REDIS_USERNAME='xauusd_state',REDIS_DB='0',REDIS_CACHE_DB='0',
                           REDIS_URL='',REDIS_PREFIX='xauusd:',HORIZON_PREFIX='xauusd:horizon:',CACHE_STORE='redis',REDIS_QUEUE_RETRY_AFTER='240')
             require(all(e.get(k)==v for k,v in required.items()),'Notification state binding mismatch')
-            driver=(e.get('DIGEST_MODEL_DRIVER') or 'openrouter').strip().lower()
+            raw_driver=e.get('DIGEST_MODEL_DRIVER')
+            driver=(raw_driver if raw_driver is not None else 'openrouter').strip().lower()
+            require(driver!='','Empty digest model driver; omit the key or set openrouter')
             require(driver in {'openrouter','openai'},'Digest model driver mismatch')
             if driver=='openai':
                 require(bool((e.get('DIGEST_OPENAI_API_KEY') or '').strip())

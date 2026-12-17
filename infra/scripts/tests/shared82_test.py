@@ -69,6 +69,16 @@ class Shared82Test(unittest.TestCase):
                 DIGEST_OPENAI_API_KEY='synthetic-digest-key',DIGEST_OPENAI_MODEL='synthetic-digest-model')
         CFG.validate(valid)
 
+    def test_digest_driver_empty_value_is_rejected_and_missing_defaults_to_openrouter(self):
+        for name in ('notification-api','notification-horizon','notification-scheduler'):
+            self.rejects(lambda m,n=name:m['services'][n]['environment'].update(DIGEST_MODEL_DRIVER=''))
+            self.rejects(lambda m,n=name:m['services'][n]['environment'].update(DIGEST_MODEL_DRIVER='   '))
+            valid=copy.deepcopy(self.model);env=valid['services'][name]['environment'];env.pop('DIGEST_MODEL_DRIVER',None)
+            CFG.validate(valid)
+            for driver in ('openrouter','OPENROUTER'):
+                valid=copy.deepcopy(self.model);valid['services'][name]['environment'].update(DIGEST_MODEL_DRIVER=driver)
+                CFG.validate(valid)
+
     def test_public_entrypoint_rejects_runtime_migration_and_wrong_role(self):
         env=dict(XAUUSD_SHARED82_ROLE='public-runtime',PUBLIC_DATABASE_URL='postgresql://xauusd_runtime:fake@shared-postgres:5432/xauusd_public')
         PUBLIC.validate(env,['public-api','run'])
