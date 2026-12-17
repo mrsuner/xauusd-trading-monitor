@@ -83,8 +83,12 @@ python3 infra/scripts/shared82.py config
 
 `shared82.py config` rejects a `DIGEST_MODEL_DRIVER` outside `openrouter|openai`
 and rejects `openai` when either `DIGEST_OPENAI_API_KEY` or
-`DIGEST_OPENAI_MODEL` is empty. The private inputs stay owner-only; never commit
-them or paste their values into a report.
+`DIGEST_OPENAI_MODEL` is empty. It also rejects an empty-but-present
+`DIGEST_MODEL_DRIVER=`: only omitting the key defaults to `openrouter`. The
+runtime agrees — an empty value leaves `notification.digest.model.driver` blank
+and every digest fails closed with `digest_model_driver_invalid` before any model
+call, while a missing key resolves to `openrouter`. The private inputs stay
+owner-only; never commit them or paste their values into a report.
 
 Required keys for the direct OpenAI path:
 
@@ -102,7 +106,9 @@ Raise the cap or lower effort, then remeasure.
 
 Rollback is env-only; it changes no image, migration, or database:
 
-1. Set `DIGEST_MODEL_DRIVER=openrouter` in `.env.shared82.notification`.
+1. Set `DIGEST_MODEL_DRIVER=openrouter` in `.env.shared82.notification`. The value
+   must be non-empty: a blank `DIGEST_MODEL_DRIVER=` is rejected by
+   `shared82.py config` and is not an implicit rollback.
 2. Keep the existing OpenRouter `DIGEST_MODEL_API_KEY` / `DIGEST_MODEL_NAME`
    values; do not copy them into the `DIGEST_OPENAI_*` keys.
 3. Recreate the three notification runtime services through the approved
