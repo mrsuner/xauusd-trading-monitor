@@ -287,6 +287,8 @@
       "avgLatency": "avg latency {{ms}}ms"
     },
     "filter": {
+      "provider": "AI provider",
+      "allProviders": "All providers",
       "allL1": "All L1 statuses",
       "allL2": "All L2 statuses",
       "allL2Stages": "All L2 stages",

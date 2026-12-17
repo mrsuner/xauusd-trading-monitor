@@ -120,8 +120,9 @@ def create_app() -> FastAPI:
     async def stats_ai_usage(
         repository: DashboardRepository = Depends(repo),
         hours: Annotated[int, Query(ge=1, le=720)] = 24,
+        provider: str | None = None,
     ) -> dict[str, Any]:
-        return await repository.ai_usage_stats(hours=hours)
+        return await repository.ai_usage_stats(hours=hours, provider=provider)
 
     @app.get("/sources", dependencies=[Depends(require_token)])
     async def list_sources(

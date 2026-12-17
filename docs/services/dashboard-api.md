@@ -187,7 +187,10 @@ q
 
 ```text
 hours=24
+provider=openai
 ```
+
+`provider` 為可選值；空白表示全部。帶值時 totals、by_model、by_layer、by_source 都只計該 provider，回應也會回填 `provider` 供 UI 確認。
 
 回傳：
 

@@ -21,6 +21,7 @@ const PRIORITIES = ["P0", "P1", "P2", "P3"] as const;
 const TRANSLATION_STATUSES = ["pending", "completed", "completed_truncated", "summary_only", "partial_completed", "skipped", "failed"] as const;
 const CLASSIFICATION_STATUSES = ["pending", "running", "completed", "skipped", "failed", "retry"] as const;
 const CLASSIFICATION_STAGES = ["normalize", "prefilter", "classify", "event_create", "completed"] as const;
+const AI_PROVIDERS = ["", "openrouter", "ollama_cloud", "openai"] as const;
 
 function modelLabel(provider?: string | null, model?: string | null) {
   if (provider && model) return `${provider} / ${model}`;
@@ -121,6 +122,7 @@ export function Processing() {
   const [classificationStatus, setClassificationStatus] = useState("");
   const [classificationStage, setClassificationStage] = useState("");
   const [isRelevant, setIsRelevant] = useState("");
+  const [aiProvider, setAiProvider] = useState("");
 
   const sources = useQuery({
     queryKey: ["processing-sources", sourceType, priority],
@@ -157,14 +159,32 @@ export function Processing() {
   });
 
   const aiUsage = useQuery({
-    queryKey: ["ai-usage", 24],
-    queryFn: () => api.aiUsage({ hours: 24 }),
+    queryKey: ["ai-usage", 24, aiProvider],
+    queryFn: () => api.aiUsage({ hours: 24, ...(aiProvider ? { provider: aiProvider } : {}) }),
     refetchInterval: 30000
   });
 
   return (
     <>
       <PageHeader title={t("processing.title")} description={t("processing.description")} />
+
+      <div className="mb-3 flex items-center justify-end gap-2">
+        <label className="text-xs font-medium text-base-content/60" htmlFor="ai-provider-filter">
+          {t("processing.filter.provider")}
+        </label>
+        <select
+          id="ai-provider-filter"
+          className="select select-bordered select-sm w-44"
+          value={aiProvider}
+          onChange={(event) => setAiProvider(event.target.value)}
+        >
+          {AI_PROVIDERS.map((provider) => (
+            <option key={provider || "all"} value={provider}>
+              {provider || t("processing.filter.allProviders")}
+            </option>
+          ))}
+        </select>
+      </div>
 
       <section className="mb-4 grid gap-3 md:grid-cols-2 xl:grid-cols-4">
         <div className="rounded border border-base-300 bg-base-100 p-4 shadow-sm">

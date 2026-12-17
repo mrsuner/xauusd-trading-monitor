@@ -44,6 +44,7 @@ export type AIUsageBreakdown = {
 
 export type AIUsageStats = {
   hours: number;
+  provider?: string | null;
   totals: AIUsageBreakdown;
   by_model: AIUsageBreakdown[];
   by_layer: AIUsageBreakdown[];

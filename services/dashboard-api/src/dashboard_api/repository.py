@@ -423,8 +423,9 @@ class DashboardRepository:
         )
         return dict(row or {})
 
-    async def ai_usage_stats(self, *, hours: int = 24) -> dict[str, Any]:
-        params = {"hours": max(hours, 1)}
+    async def ai_usage_stats(self, *, hours: int = 24, provider: str | None = None) -> dict[str, Any]:
+        selected_provider = (provider or "").strip() or None
+        params = {"hours": max(hours, 1), "provider": selected_provider}
         totals = await self._db.fetch_one(
             """
             select
@@ -438,6 +439,7 @@ class DashboardRepository:
               round(avg(latency_ms))::integer as avg_latency_ms
             from ai_model_calls
             where created_at >= now() - (%(hours)s * interval '1 hour')
+              and (%(provider)s::text is null or provider = %(provider)s::text)
             """,
             params,
         )
@@ -456,6 +458,7 @@ class DashboardRepository:
               round(avg(latency_ms))::integer as avg_latency_ms
             from ai_model_calls
             where created_at >= now() - (%(hours)s * interval '1 hour')
+              and (%(provider)s::text is null or provider = %(provider)s::text)
             group by provider, model_name, route_name
             order by estimated_cost_usd desc, total_tokens desc, call_count desc
             """,
@@ -474,6 +477,7 @@ class DashboardRepository:
               round(avg(latency_ms))::integer as avg_latency_ms
             from ai_model_calls
             where created_at >= now() - (%(hours)s * interval '1 hour')
+              and (%(provider)s::text is null or provider = %(provider)s::text)
             group by ai_layer
             order by estimated_cost_usd desc, total_tokens desc, call_count desc
             """,
@@ -497,6 +501,7 @@ class DashboardRepository:
             from ai_model_calls c
             left join sources s on s.id = c.source_id
             where c.created_at >= now() - (%(hours)s * interval '1 hour')
+              and (%(provider)s::text is null or c.provider = %(provider)s::text)
             group by c.source_id, s.name, s.source_type, s.source_group, s.priority
             order by estimated_cost_usd desc, total_tokens desc, call_count desc
             limit 20
@@ -505,6 +510,7 @@ class DashboardRepository:
         )
         return {
             "hours": params["hours"],
+            "provider": selected_provider,
             "totals": dict(totals or {}),
             "by_model": by_model,
             "by_layer": by_layer,
