@@ -52,6 +52,21 @@ worker and reports edition status, selected event count, total model tokens,
 latency, and the final error code. It will not regenerate an existing terminal
 edition; use a disposable local database when repeating QA for the same date.
 
+`DIGEST_MODEL_DRIVER=openrouter` is the default and rollback path. For direct
+OpenAI, set `DIGEST_MODEL_DRIVER=openai` plus a separate
+`DIGEST_OPENAI_API_KEY`, `DIGEST_OPENAI_MODEL`, and optional
+`DIGEST_OPENAI_BASE_URL`; OpenRouter credentials are not reused. The OpenAI
+request uses `max_completion_tokens` and top-level `reasoning_effort`, omits
+`temperature`, provider routing, and `uniqueItems`, and reports refusal,
+truncated output, and incomplete responses as distinct error codes. Keep the
+strict JSON schema; `DigestGenerator::validate()` still enforces citation
+uniqueness and allowed event IDs.
+
+Notification semantic dedupe is intentionally not part of this migration:
+`NOTIFICATION_DEDUP_*` continues to use the OpenRouter Decisions/JEV endpoint and
+its `usage.cost` gate. Changing dedupe requires a separate contract, pricing
+estimate, cache-key version, and shadow precision/recall evaluation.
+
 The scheduled pipeline remains closed by default. Enable `DIGEST_ENABLED=true`
 only when the scheduler, queue workers, model credentials, public event tables,
 and account access service are all available.

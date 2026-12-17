@@ -300,6 +300,8 @@ Provider error 分類：
 
 如果 X API 發文成本或限制過高，V1 可先保留 service 文檔與 schema，實作時將 `X_PUBLISHER_ENABLED=false`。
 
+Semantic dedupe provider exception: the `public-publishing` profile remains disabled by default (`X_PUBLISHER_ENABLED=false`). The OpenAI digest/normalizer migration does not change `semantic_dedupe.py`; when this profile is enabled later, it must use explicit `X_SEMANTIC_DEDUPE_MODEL_BASE_URL`／`X_SEMANTIC_DEDUPE_MODEL_API_KEY`／bare `X_SEMANTIC_DEDUPE_MODEL_NAME` and must not inherit an OpenRouter key or `openai/...` prefix silently.
+
 ## 12. 設定
 
 建議環境變數：
