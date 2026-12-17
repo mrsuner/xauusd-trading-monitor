@@ -42,6 +42,7 @@ class OpenRouterClient:
         self.timeout_seconds = timeout_seconds
         self.response_format = response_format
         self.reasoning_effort = reasoning_effort
+        self.output_token_field = "max_tokens"
         self.max_input_tokens = max_input_tokens
         self.max_output_tokens = max_output_tokens
         self.summary_output_tokens = summary_output_tokens

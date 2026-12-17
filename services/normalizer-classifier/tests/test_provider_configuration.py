@@ -65,7 +65,7 @@ def compose_environment(overrides):
 
 
 @pytest.mark.skipif(shutil.which("docker") is None, reason="Docker CLI is required for offline Compose parsing")
-@pytest.mark.parametrize("provider", ["openrouter", "ollama_cloud"])
+@pytest.mark.parametrize("provider", ["openrouter", "ollama_cloud", "openai"])
 def test_compose_passes_provider_settings_to_worker(provider):
     overrides = {}
     if provider == "ollama_cloud":
@@ -75,6 +75,17 @@ def test_compose_passes_provider_settings_to_worker(provider):
             "OLLAMA_CLOUD_TRANSLATION_MODEL": "fixture-translator",
             "OLLAMA_CLOUD_CLASSIFICATION_TIMEOUT_SECONDS": "71", "OLLAMA_CLOUD_TRANSLATION_TIMEOUT_SECONDS": "89",
             "OLLAMA_CLOUD_CLASSIFICATION_REASONING_EFFORT": "low", "OLLAMA_CLOUD_TRANSLATION_REASONING_EFFORT": "high",
+            "TRANSLATION_FALLBACK_PROVIDER": "openrouter", "TRANSLATION_PAID_FALLBACK_ENABLED": "true",
+            "TRANSLATION_FALLBACK_MODEL_NAME": "fixture-fallback",
+            "CLOUD_MODEL_TIMEOUT_SECONDS": "41", "TRANSLATION_MODEL_TIMEOUT_SECONDS": "47",
+        }
+    elif provider == "openai":
+        overrides = {
+            "CLASSIFICATION_MODEL_PROVIDER": "openai", "TRANSLATION_MODEL_PROVIDER": "openai",
+            "OPENAI_API_KEY": "fixture-openai-key", "OPENAI_CLASSIFICATION_MODEL": "gpt-6-luna",
+            "OPENAI_TRANSLATION_MODEL": "gpt-6-luna",
+            "OPENAI_CLASSIFICATION_TIMEOUT_SECONDS": "65", "OPENAI_TRANSLATION_TIMEOUT_SECONDS": "75",
+            "OPENAI_CLASSIFICATION_REASONING_EFFORT": "low", "OPENAI_TRANSLATION_REASONING_EFFORT": "medium",
             "TRANSLATION_FALLBACK_PROVIDER": "openrouter", "TRANSLATION_PAID_FALLBACK_ENABLED": "true",
             "TRANSLATION_FALLBACK_MODEL_NAME": "fixture-fallback",
             "CLOUD_MODEL_TIMEOUT_SECONDS": "41", "TRANSLATION_MODEL_TIMEOUT_SECONDS": "47",
@@ -101,9 +112,34 @@ def test_compose_passes_provider_settings_to_worker(provider):
         assert translators[0].reasoning_effort == "high"
         assert translators[1].api_provider == "openrouter"
         assert translators[1].timeout_seconds == 47
+    elif provider == "openai":
+        assert classifier.timeout_seconds == 65
+        assert classifier.reasoning_effort == "low"
+        assert classifier.model == translators[0].model == "gpt-6-luna"
+        assert classifier.output_token_field == "max_completion_tokens"
+        assert translators[0].timeout_seconds == 75
+        assert translators[0].reasoning_effort == "medium"
+        assert translators[1].api_provider == "openrouter"
+        assert translators[1].timeout_seconds == 47
     else:
         assert len(translators) == 1
         assert classifier.timeout_seconds == translators[0].timeout_seconds == 30
+
+
+def test_openai_provider_requires_explicit_credentials_and_bare_model():
+    with pytest.raises(ValueError, match="OPENAI_API_KEY"):
+        build_model_client(settings(CLASSIFICATION_MODEL_PROVIDER="openai",
+                                    OPENAI_CLASSIFICATION_MODEL="gpt-6-luna"))
+    with pytest.raises(ValueError, match="OPENAI_CLASSIFICATION_MODEL"):
+        build_model_client(settings(CLASSIFICATION_MODEL_PROVIDER="openai", OPENAI_API_KEY="fixture"))
+    with pytest.raises(ValueError, match="bare"):
+        build_model_client(settings(CLASSIFICATION_MODEL_PROVIDER="openai", OPENAI_API_KEY="fixture",
+                                    OPENAI_CLASSIFICATION_MODEL="openai/gpt-6-luna"))
+    client, = build_translation_model_clients(settings(
+        TRANSLATION_MODEL_PROVIDER="openai", OPENAI_API_KEY="fixture",
+        OPENAI_TRANSLATION_MODEL="gpt-6-luna", OPENAI_MODEL_RESPONSE_FORMAT="json_schema"))
+    assert client.api_provider == "openai"
+    assert client.model == "gpt-6-luna"
 
 
 @pytest.mark.parametrize("provider", ["openrouter", "ollama_cloud"])

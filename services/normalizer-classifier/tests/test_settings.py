@@ -88,6 +88,38 @@ def test_settings_rejects_duplicate_translation_languages() -> None:
         )
 
 
+def test_settings_accepts_explicit_openai_provider() -> None:
+    settings = Settings(
+        DATABASE_URL="postgresql://user:pass@localhost/db",
+        CLASSIFICATION_MODEL_PROVIDER="openai",
+        TRANSLATION_MODEL_PROVIDER="openai",
+        OPENAI_BASE_URL="https://api.openai.com/v1",
+        OPENAI_API_KEY="openai-key",
+        OPENAI_CLASSIFICATION_MODEL="gpt-6-luna",
+        OPENAI_TRANSLATION_MODEL="gpt-6-luna",
+        OPENAI_CLASSIFICATION_REASONING_EFFORT="low",
+        OPENAI_MODEL_RESPONSE_FORMAT="json_schema",
+    )
+
+    assert settings.classification_model_provider == "openai"
+    assert settings.translation_model_provider == "openai"
+    assert settings.openai_base_url == "https://api.openai.com/v1"
+    assert settings.openai_classification_model == "gpt-6-luna"
+    assert settings.openai_translation_model == "gpt-6-luna"
+    assert settings.openai_classification_timeout_seconds == 60
+    assert settings.openai_classification_reasoning_effort == "low"
+    assert settings.openai_model_response_format == "json_schema"
+
+
+def test_settings_rejects_unknown_openai_response_format() -> None:
+    with pytest.raises(ValidationError):
+        Settings(
+            DATABASE_URL="postgresql://user:pass@localhost/db",
+            OPENAI_API_KEY="openai-key",
+            OPENAI_MODEL_RESPONSE_FORMAT="bogus",
+        )
+
+
 def test_settings_accepts_stale_task_timeout() -> None:
     settings = Settings(
         DATABASE_URL="postgresql://user:pass@localhost/db",

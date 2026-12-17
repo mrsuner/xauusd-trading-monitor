@@ -42,7 +42,7 @@ async def prepare_bounded_request(
     client: Any, payload: dict[str, Any], *, output_limit: int,
     token_budget: RequestTokenBudget | None,
 ) -> None:
-    payload["max_tokens"] = output_limit
+    payload[getattr(client, "output_token_field", "max_tokens")] = output_limit
     # Include schema and repair feedback as well as messages, with estimation headroom.
     estimated = source_tokens(json.dumps(payload, ensure_ascii=False, sort_keys=True))
     input_reserved = math.ceil(estimated * 1.25) + 256

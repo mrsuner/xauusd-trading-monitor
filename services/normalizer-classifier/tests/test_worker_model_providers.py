@@ -129,6 +129,38 @@ async def test_budget_store_unavailable_does_not_call_provider():
     db.update_translation_skipped.assert_awaited_once()
 
 
+async def test_openai_worker_uses_direct_usage_and_no_cross_provider_fallback(monkeypatch):
+    import json
+    from decimal import Decimal
+
+    worker, db, task, normalized = make_worker(
+        CLASSIFICATION_MODEL_PROVIDER="openai", TRANSLATION_MODEL_PROVIDER="openai",
+        OPENAI_API_KEY="openai-key", OPENAI_CLASSIFICATION_MODEL="gpt-6-luna",
+        OPENAI_TRANSLATION_MODEL="gpt-6-luna",
+        TRANSLATION_PAID_FALLBACK_ENABLED=False, TRANSLATION_FALLBACK_PROVIDER="",
+    )
+    assert [client.api_provider for client in worker.translation_model_clients] == ["openai"]
+
+    async def fake_post(http, url, *, headers, json=None):
+        assert url == "https://api.openai.com/v1/chat/completions"
+        assert headers == {"Content-Type": "application/json", "Authorization": "Bearer openai-key"}
+        user = json_module.loads(json["messages"][1]["content"])
+        value = classification() if "taxonomy_context" in user else translations().model_dump()
+        return httpx.Response(200, json={
+            "choices": [{"finish_reason": "stop", "message": {"content": json_module.dumps(value)}}],
+            "usage": {"prompt_tokens": 100, "completion_tokens": 100,
+                      "completion_tokens_details": {"reasoning_tokens": 64}},
+        }, request=httpx.Request("POST", url))
+
+    json_module = json
+    monkeypatch.setattr(httpx.AsyncClient, "post", fake_post)
+    classified = await worker.model_client.classify(*make_objects())
+    translated = await worker.translation_model_clients[0].summarize_and_translate(*make_objects())
+    assert classified.usage.provider == translated.usage.provider == "openai"
+    assert classified.usage.estimated_cost_usd == Decimal("0.00006")
+    assert classified.usage.usage_json["reasoning_tokens"] == 64
+
+
 async def test_classification_is_persisted_before_translation_and_survives_failure(monkeypatch):
     worker, db, task, normalized = make_worker()
     task.id = "processing-id"

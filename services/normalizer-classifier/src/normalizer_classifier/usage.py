@@ -13,6 +13,8 @@ from .models import AIModelCallUsage
 
 PRICE_PER_MILLION: dict[tuple[str, str], tuple[Decimal, Decimal]] = {
     ("openrouter", "openai/gpt-6-luna"): (Decimal("0.10"), Decimal("0.50")),
+    # OpenAI direct pilot price; replace with the owner-approved contract before live rollout.
+    ("openai", "gpt-6-luna"): (Decimal("0.10"), Decimal("0.50")),
     ("openai_compatible", "gpt-5.4-mini"): (Decimal("0.75"), Decimal("4.5")),
     ("openrouter", "openai/gpt-oss-20b"): (Decimal("0.029"), Decimal("0.14")),
     ("openrouter", "openai/gpt-oss-20b:free"): (Decimal("0"), Decimal("0")),
@@ -88,6 +90,21 @@ def usage_from_response(body: dict[str, Any]) -> dict[str, int | None]:
     return result
 
 
+def reasoning_tokens_from_response(body: dict[str, Any]) -> int | None:
+    usage = body.get("usage")
+    if not isinstance(usage, dict):
+        return None
+    details = usage.get("completion_tokens_details")
+    if not isinstance(details, dict):
+        return None
+    value = details.get("reasoning_tokens")
+    try:
+        count = int(value) if value is not None and not isinstance(value, bool) else None
+    except (ValueError, TypeError, OverflowError):
+        return None
+    return count if count is not None and count >= 0 else None
+
+
 def estimated_cost_usd(provider: str, model_name: str, input_tokens: int | None, output_tokens: int | None) -> Decimal | None:
     pricing = PRICE_PER_MILLION.get((provider, model_name))
     if pricing is None or input_tokens is None or output_tokens is None:
@@ -120,6 +137,9 @@ def build_model_call_usage(
     total_tokens = response_usage["total_tokens"]
     raw_usage = (body or {}).get("usage")
     usage_json = dict(raw_usage) if isinstance(raw_usage, dict) else {}
+    reasoning_tokens = reasoning_tokens_from_response(body or {})
+    if reasoning_tokens is not None:
+        usage_json["reasoning_tokens"] = reasoning_tokens
     usage_estimated = False
     estimation_errors: dict[str, str] = {}
 

@@ -53,7 +53,7 @@ V1 不包含：
 | Text cleanup | regex / trafilatura 可選 | V1 以輕量清洗為主 |
 | Language detection | source metadata + lightweight script detection | V1 先用來源設定與簡單 script fallback |
 | Similarity | rapidfuzz / pg_trgm | 近似重複檢測，V1 先保留依賴與 DB index |
-| Cloud model | OpenRouterClient／OllamaCloudClient | 兩個獨立 provider 實作，Layer 1／Layer 2 各自選用 |
+| Cloud model | OpenRouterClient／OllamaCloudClient／OpenAIClient | 三個獨立 provider 實作，Layer 1／Layer 2 各自選用 |
 | Translation-summary | 雲端 API | 依設定產生多語摘要與全文翻譯 |
 | Agent SDK | Claude Code Agent SDK，備選 | 高階模型能力，非 V1 必需依賴 |
 | Schema validation | pydantic | 驗證模型 JSON output |
@@ -197,17 +197,19 @@ V1 初篩應結合 source priority 與 keyword。
 | Layer 1 translation-summary | `TRANSLATION_MODEL_PROVIDER` | `openrouter`，`TRANSLATION_PRIMARY_MODEL_NAME=openai/gpt-6-luna` |
 | Layer 1 fallback | `TRANSLATION_FALLBACK_PROVIDER` | 未設定則沿用 primary provider；預設停用 |
 
-兩個 Layer 均可選 `openrouter` 或 `ollama_cloud`。早期 local LLM route 已退役；`MODEL_ROUTE` 只接受既有 `cloud_small` 標記，不負責 provider 選擇。Layer 2 不新增跨 provider fallback，失敗走既有 processing retry。
+兩個 Layer 均可選 `openrouter`、`ollama_cloud` 或 `openai`。早期 local LLM route 已退役；`MODEL_ROUTE` 只接受既有 `cloud_small` 標記，不負責 provider 選擇。Layer 2 不新增跨 provider fallback，失敗走既有 processing retry。`openai` 使用獨立的 `OPENAI_*` key／base URL／model，不借用 OpenRouter 憑證。
 
 實作邊界：
 
 - `model_contracts.py`：worker 使用的 `ModelClient` Protocol、統一錯誤與 retryable 分類。
-- `openrouter_client.py`／`ollama_cloud_client.py`：獨立實作，分別處理 request 參數與 response 解析，不繼承共同 provider base class。
+- `openrouter_client.py`／`ollama_cloud_client.py`／`openai_client.py`：獨立實作，分別處理 request 參數與 response 解析，不繼承共同 provider base class。
 - `model_tasks.py`：新聞 prompt、schema、業務驗證及共同結果組裝。
 - `model_transport.py`：無 provider 判斷的單次 HTTP 與日誌遮罩；`usage.py`：用量正規化與估算。
 - Client 不隱藏重試或切換 provider；worker 每個 attempt 先預留請求額度，再記錄成功／失敗 usage。
 
 Ollama Cloud 直接呼叫 `https://ollama.com/v1/chat/completions`，使用 `OLLAMA_API_KEY`；模型必須使用 Cloud catalog 的明確名稱，不經本機 daemon。官方目前[不支援 Cloud structured outputs](https://docs.ollama.com/capabilities/structured-outputs)，因此 client 將 schema 加入 system prompt，不發送 `response_format`，並以 Pydantic／業務規則驗證最終 `message.content`。空答案、reasoning-only、refusal、截斷、錯誤 JSON 與不合規內容都失敗，不自動修復。這不代表模型端保證 schema，也不代表已完成真實模型品質驗收。
+
+OpenAI direct 使用 `OPENAI_BASE_URL`（預設 `https://api.openai.com/v1`）、`OPENAI_API_KEY` 與各 Layer 的 bare model 名稱；不接受 `openai/...` 這類 provider prefix。Request 使用 `max_completion_tokens`、top-level `reasoning_effort`（`none` 時不送），不帶 `temperature`、OpenRouter `provider` routing、`max_price`、referer／title headers 或 `reasoning.enabled`。Response 只接受 `finish_reason=stop`（或省略）且非 refusal 的 `message.content`；`length`、refusal、只有 reasoning content、空答案都失敗。Reasoning token 若由 provider 回報，會保存在 `usage_json.reasoning_tokens`。
 
 Layer 1 備援只有在 `TRANSLATION_PAID_FALLBACK_ENABLED=true` 且提供 `TRANSLATION_FALLBACK_MODEL_NAME` 時啟用。兩條 route 分別取得自己的 provider URL／key／timeout／reasoning 設定；`paid` 是既有設定名稱，適用明確配置的雲端備援。Timeout／連線失敗、408／429／5xx、無效輸出可 fallback；其他 4xx（含認證／設定錯誤）停止。跨 provider daily quota 仍逐 request 預留；per-run fallback quota 沿用原設定。未呼叫的 fallback 不記成失敗 provider。
 
@@ -266,7 +268,7 @@ Token 來源：
 
 1. 優先使用 OpenAI-compatible response 的 `usage.prompt_tokens`、`usage.completion_tokens`、`usage.total_tokens`。
 2. 若 provider 未回 usage，使用 `tiktoken` 估算 input / output token，並在 `usage_json.estimated = true` 標記。
-3. 成本依 `usage.py` 的已知 provider／model 單價估算，並非帳單權威。Ollama Cloud 尚無本系統確認的單價，`estimated_cost_usd=null`；未知不等於免費。缺 input／output 時不將未知量當零推導 total 或完整成本；tokenizer／cache 失敗仍保留原始模型結果／錯誤與 usage attempt，未知 token 保持 null，`usage_json.estimation_errors` 保存估算錯誤類別。
+3. 成本依 `usage.py` 的已知 provider／model 單價估算，並非帳單權威。Ollama Cloud 尚無本系統確認的單價，`estimated_cost_usd=null`；未知不等於免費。缺 input／output 時不將未知量當零推導 total 或完整成本；tokenizer／cache 失敗仍保留原始模型結果／錯誤與 usage attempt，未知 token 保持 null，`usage_json.estimation_errors` 保存估算錯誤類別。OpenAI direct 目前以 pilot 價表估算（`gpt-6-luna` 0.10／0.50 USD per million tokens），上線前必須換成 owner 核定的合約價；provider 回報的 reasoning token 另存 `usage_json.reasoning_tokens`。
 
 `request_hash` 用於排查重複 call；DB usage 不保存完整 prompt。DEBUG HTTP log 會含請求與回應內容，憑證欄位有遮罩。
 
@@ -446,6 +448,16 @@ OLLAMA_CLOUD_TRANSLATION_TIMEOUT_SECONDS=60
 # Leave unset unless supported by the selected Cloud model.
 OLLAMA_CLOUD_CLASSIFICATION_REASONING_EFFORT=
 OLLAMA_CLOUD_TRANSLATION_REASONING_EFFORT=
+# Direct OpenAI provider; explicit key and bare model names, never OpenRouter credentials.
+OPENAI_BASE_URL=https://api.openai.com/v1
+OPENAI_API_KEY=
+OPENAI_CLASSIFICATION_MODEL=
+OPENAI_TRANSLATION_MODEL=
+OPENAI_CLASSIFICATION_TIMEOUT_SECONDS=60
+OPENAI_TRANSLATION_TIMEOUT_SECONDS=60
+OPENAI_CLASSIFICATION_REASONING_EFFORT=
+OPENAI_TRANSLATION_REASONING_EFFORT=
+OPENAI_MODEL_RESPONSE_FORMAT=json_schema
 CLOUD_MODEL_BASE_URL=https://openrouter.ai/api/v1
 CLOUD_MODEL_API_KEY=...
 CLOUD_MODEL_NAME=openai/gpt-6-luna
@@ -493,7 +505,9 @@ LOG_LEVEL=INFO
 
 OpenRouter 既有 `CLOUD_MODEL_*`（Layer 2）與 `TRANSLATION_MODEL_*`（Layer 1）設定保留。`CLOUD_MODEL_TIMEOUT_SECONDS`／`TRANSLATION_MODEL_TIMEOUT_SECONDS` 留空時沿用 `MODEL_TIMEOUT_SECONDS`。`OPENROUTER_MODEL_API_KEY` 仍可作翻譯 key 的既有 fallback；不會被借給 Ollama Cloud。
 
-Ollama Cloud 各 Layer 使用 `OLLAMA_CLOUD_CLASSIFICATION_MODEL`／`OLLAMA_CLOUD_TRANSLATION_MODEL`、各自 timeout 與可選 reasoning effort。只在啟用對應 route 時檢查 key／model；預設不送 reasoning 參數。`TRANSLATION_FALLBACK_MODEL_NAME` 指定備援 provider 的 model。若 fallback provider 是 OpenRouter，使用 `TRANSLATION_MODEL_*`；若為 Ollama Cloud，使用 `OLLAMA_*` 的翻譯設定。
+Ollama Cloud 各 Layer 使用 `OLLAMA_CLOUD_CLASSIFICATION_MODEL`／`OLLAMA_CLOUD_TRANSLATION_MODEL`、各自 timeout 與可選 reasoning effort。只在啟用對應 route 時檢查 key／model；預設不送 reasoning 參數。`TRANSLATION_FALLBACK_MODEL_NAME` 指定備援 provider 的 model。若 fallback provider 是 OpenRouter，使用 `TRANSLATION_MODEL_*`；若為 Ollama Cloud，使用 `OLLAMA_*`；若為 OpenAI，使用 `OPENAI_*` 的翻譯設定。
+
+OpenAI direct 各 Layer 使用 `OPENAI_CLASSIFICATION_MODEL`／`OPENAI_TRANSLATION_MODEL`、各自 timeout 與可選 reasoning effort。`OPENAI_API_KEY`、base URL、model 必須明確設定；若 fallback provider 是 OpenAI，使用同一組 `OPENAI_*` 設定。`OPENAI_MODEL_RESPONSE_FORMAT` 預設 `json_schema`，可改為 `json_object`／`text`／`none`。
 
 OpenRouter 解析會拒絕已知非正常 `finish_reason`／refusal，即使 content 是有效 JSON；缺 finish_reason 時保留既有相容行為。
 
@@ -509,6 +523,18 @@ OLLAMA_CLOUD_TRANSLATION_MODEL=<exact-cloud-catalog-model>
 TRANSLATION_FALLBACK_PROVIDER=openrouter
 TRANSLATION_PAID_FALLBACK_ENABLED=true
 TRANSLATION_FALLBACK_MODEL_NAME=openai/gpt-6-luna
+```
+
+OpenAI direct pilot 切換（digest／normalizer；dedupe 不在內，仍需 OpenRouter JEV）：
+
+```text
+CLASSIFICATION_MODEL_PROVIDER=openai
+TRANSLATION_MODEL_PROVIDER=openai
+OPENAI_API_KEY=<openai-key>
+OPENAI_CLASSIFICATION_MODEL=gpt-6-luna
+OPENAI_TRANSLATION_MODEL=gpt-6-luna
+OPENAI_CLASSIFICATION_REASONING_EFFORT=low
+OPENAI_TRANSLATION_REASONING_EFFORT=low
 ```
 
 `MAX_MODEL_CALLS_PER_RUN` 是開發環境成本保護閥。`0` 表示不限制；設定為 `20` 這類小數字時，worker 本次啟動最多只會對模型發出 20 次分類請求。達到上限後不再 claim 新任務，已進入處理中的任務若遇到上限會回到 `retry` 並延後一小時。這適合 DB reset 後 collector 自動 backfill 大量消息但仍想避免 paid cloud model 無限制消耗。

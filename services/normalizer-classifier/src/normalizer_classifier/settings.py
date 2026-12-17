@@ -22,9 +22,9 @@ class Settings(BaseSettings):
     stale_task_timeout_seconds: int = Field(default=900, alias="STALE_TASK_TIMEOUT_SECONDS")
     model_route: Literal["cloud_small"] = Field(default="cloud_small", alias="MODEL_ROUTE")
 
-    classification_model_provider: Literal["openrouter", "ollama_cloud"] = Field(default="openrouter", alias="CLASSIFICATION_MODEL_PROVIDER")
-    translation_model_provider: Literal["openrouter", "ollama_cloud"] = Field(default="openrouter", alias="TRANSLATION_MODEL_PROVIDER")
-    translation_fallback_provider: Literal["openrouter", "ollama_cloud"] | None = Field(default=None, alias="TRANSLATION_FALLBACK_PROVIDER")
+    classification_model_provider: Literal["openrouter", "ollama_cloud", "openai"] = Field(default="openrouter", alias="CLASSIFICATION_MODEL_PROVIDER")
+    translation_model_provider: Literal["openrouter", "ollama_cloud", "openai"] = Field(default="openrouter", alias="TRANSLATION_MODEL_PROVIDER")
+    translation_fallback_provider: Literal["openrouter", "ollama_cloud", "openai"] | None = Field(default=None, alias="TRANSLATION_FALLBACK_PROVIDER")
     cloud_model_timeout_seconds: float | None = Field(default=None, gt=0, allow_inf_nan=False, alias="CLOUD_MODEL_TIMEOUT_SECONDS")
     translation_model_timeout_seconds: float | None = Field(default=None, gt=0, allow_inf_nan=False, alias="TRANSLATION_MODEL_TIMEOUT_SECONDS")
 
@@ -36,6 +36,16 @@ class Settings(BaseSettings):
     ollama_cloud_translation_timeout_seconds: float = Field(default=60, gt=0, allow_inf_nan=False, alias="OLLAMA_CLOUD_TRANSLATION_TIMEOUT_SECONDS")
     ollama_cloud_classification_reasoning_effort: str | None = Field(default=None, alias="OLLAMA_CLOUD_CLASSIFICATION_REASONING_EFFORT")
     ollama_cloud_translation_reasoning_effort: str | None = Field(default=None, alias="OLLAMA_CLOUD_TRANSLATION_REASONING_EFFORT")
+
+    openai_base_url: str = Field(default="https://api.openai.com/v1", alias="OPENAI_BASE_URL")
+    openai_api_key: str | None = Field(default=None, alias="OPENAI_API_KEY")
+    openai_classification_model: str | None = Field(default=None, alias="OPENAI_CLASSIFICATION_MODEL")
+    openai_translation_model: str | None = Field(default=None, alias="OPENAI_TRANSLATION_MODEL")
+    openai_classification_timeout_seconds: float = Field(default=60, gt=0, allow_inf_nan=False, alias="OPENAI_CLASSIFICATION_TIMEOUT_SECONDS")
+    openai_translation_timeout_seconds: float = Field(default=60, gt=0, allow_inf_nan=False, alias="OPENAI_TRANSLATION_TIMEOUT_SECONDS")
+    openai_classification_reasoning_effort: str | None = Field(default=None, alias="OPENAI_CLASSIFICATION_REASONING_EFFORT")
+    openai_translation_reasoning_effort: str | None = Field(default=None, alias="OPENAI_TRANSLATION_REASONING_EFFORT")
+    openai_model_response_format: str = Field(default="json_schema", alias="OPENAI_MODEL_RESPONSE_FORMAT")
 
     cloud_model_base_url: str | None = Field(default="https://openrouter.ai/api/v1", alias="CLOUD_MODEL_BASE_URL")
     cloud_model_api_key: str | None = Field(default=None, alias="CLOUD_MODEL_API_KEY")
@@ -180,6 +190,7 @@ class Settings(BaseSettings):
         "cloud_model_response_format",
         "openrouter_model_response_format",
         "translation_model_response_format",
+        "openai_model_response_format",
     )
     @classmethod
     def validate_response_format(cls, value: str) -> str:
@@ -207,6 +218,11 @@ class Settings(BaseSettings):
         "translation_http_referer",
         "translation_app_title",
         "translation_language_labels_json",
+        "openai_api_key",
+        "openai_classification_model",
+        "openai_translation_model",
+        "openai_classification_reasoning_effort",
+        "openai_translation_reasoning_effort",
     )
     @classmethod
     def normalize_optional_string(cls, value: str | None) -> str | None:

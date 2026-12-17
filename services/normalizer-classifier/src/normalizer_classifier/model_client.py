@@ -3,6 +3,7 @@ from __future__ import annotations
 from .model_contracts import ModelClient
 from .openrouter_client import OpenRouterClient
 from .ollama_cloud_client import OllamaCloudClient
+from .openai_client import OpenAIClient
 from .settings import Settings
 
 
@@ -20,6 +21,9 @@ def build_model_client(settings: Settings) -> ModelClient:
             reasoning_effort=settings.ollama_cloud_classification_reasoning_effort,
             **_token_limits(settings),
         )
+
+    if settings.model_route == "cloud_small" and settings.classification_model_provider == "openai":
+        return _build_openai_client(settings, route_name="cloud_small", layer="classification")
 
     if settings.model_route == "cloud_small":
         if not settings.cloud_model_base_url or not settings.cloud_model_name:
@@ -105,6 +109,14 @@ def _build_translation_client(settings: Settings, *, api_provider: str, route_na
             translation_require_all_languages=settings.translation_require_all_languages,
         )
 
+    if api_provider == "openai":
+        return _build_openai_client(
+            settings, route_name=route_name, layer="translation", model=model,
+            translation_output_languages=settings.translation_output_languages,
+            translation_language_labels=settings.translation_language_labels,
+            translation_require_all_languages=settings.translation_require_all_languages,
+        )
+
     base_url = settings.translation_model_base_url or settings.openrouter_model_base_url
     api_key = settings.translation_model_api_key or settings.openrouter_model_api_key
     if not base_url:
@@ -133,3 +145,32 @@ def _build_translation_client(settings: Settings, *, api_provider: str, route_na
             "max_price": {"prompt": settings.translation_max_prompt_price,
                           "completion": settings.translation_max_completion_price}},
     )
+
+def _build_openai_client(settings: Settings, *, route_name: str, layer: str, model: str | None = None,
+                         translation_output_languages: tuple[str, ...] = ("zh-Hant", "en"),
+                         translation_language_labels: dict[str, str] | None = None,
+                         translation_require_all_languages: bool = True) -> ModelClient:
+    if layer == "classification":
+        selected_model = model or settings.openai_classification_model
+        timeout_seconds = settings.openai_classification_timeout_seconds
+        reasoning_effort = settings.openai_classification_reasoning_effort
+        required_name = "OPENAI_CLASSIFICATION_MODEL"
+    else:
+        selected_model = model or settings.openai_translation_model
+        timeout_seconds = settings.openai_translation_timeout_seconds
+        reasoning_effort = settings.openai_translation_reasoning_effort
+        required_name = "OPENAI_TRANSLATION_MODEL"
+    if not selected_model:
+        raise ValueError(f"{required_name} is required for the OpenAI provider")
+    kwargs = dict(
+        provider=route_name, base_url=settings.openai_base_url, api_key=settings.openai_api_key,
+        model=selected_model, timeout_seconds=timeout_seconds,
+        response_format=settings.openai_model_response_format, reasoning_effort=reasoning_effort,
+    )
+    if layer == "translation":
+        kwargs.update(
+            translation_output_languages=translation_output_languages,
+            translation_language_labels=translation_language_labels,
+            translation_require_all_languages=translation_require_all_languages,
+        )
+    return OpenAIClient(**kwargs, **_token_limits(settings, translation=layer == "translation"))

@@ -15,9 +15,10 @@ from .token_budget import RequestTokenBudget, prepare_bounded_request
 if TYPE_CHECKING:
     from .openrouter_client import OpenRouterClient
     from .ollama_cloud_client import OllamaCloudClient
+    from .openai_client import OpenAIClient
 
 async def classify(
-    client: OpenRouterClient | OllamaCloudClient,
+    client: OpenRouterClient | OllamaCloudClient | OpenAIClient,
     raw_item: RawItem,
     source: SourceMetadata,
     normalized: NormalizedItem,
@@ -152,7 +153,7 @@ async def classify(
     )
 
 async def summarize_and_translate(
-    client: OpenRouterClient | OllamaCloudClient,
+    client: OpenRouterClient | OllamaCloudClient | OpenAIClient,
     raw_item: RawItem,
     source: SourceMetadata,
     normalized: NormalizedItem,

@@ -27,11 +27,16 @@ async def test_input_reservation_boundary_includes_headroom(monkeypatch, estimat
     assert payload["max_tokens"] == 99
 
 
-@pytest.mark.parametrize("provider", ["ollama_cloud", "openrouter"])
+@pytest.mark.parametrize("provider", ["ollama_cloud", "openrouter", "openai"])
 @pytest.mark.parametrize("mode", ["classification", "full", "summary"])
 async def test_both_provider_payloads_have_output_caps_and_reservations(monkeypatch, provider, mode):
+    extras = {}
+    if provider == "openai":
+        extras = {"OPENAI_API_KEY": "openai-key", "OPENAI_CLASSIFICATION_MODEL": "gpt-6-luna",
+                  "OPENAI_TRANSLATION_MODEL": "gpt-6-luna"}
     config = settings(CLASSIFICATION_MODEL_PROVIDER=provider, TRANSLATION_MODEL_PROVIDER=provider,
-        CLASSIFICATION_MAX_OUTPUT_TOKENS=456, TRANSLATION_MAX_OUTPUT_TOKENS=789, SUMMARY_MAX_OUTPUT_TOKENS=123)
+        CLASSIFICATION_MAX_OUTPUT_TOKENS=456, TRANSLATION_MAX_OUTPUT_TOKENS=789, SUMMARY_MAX_OUTPUT_TOKENS=123,
+        **extras)
     client = build_model_client(config) if mode == "classification" else build_translation_model_clients(config)[0]
     db = SimpleNamespace(reserve_ai_tokens=AsyncMock(return_value=None))
     budget = RequestTokenBudget(db, "raw-id", 30000, 5000000)
@@ -51,9 +56,12 @@ async def test_both_provider_payloads_have_output_caps_and_reservations(monkeypa
     else:
         await client.summarize_and_translate(*make_objects(), token_budget=budget, full_translation_required=mode == "full")
     assert len(calls) == 1
-    assert calls[0]["max_tokens"] == dict(classification=456, full=789, summary=123)[mode]
+    output_field = "max_completion_tokens" if provider == "openai" else "max_tokens"
+    assert calls[0][output_field] == dict(classification=456, full=789, summary=123)[mode]
+    if provider == "openai":
+        assert "max_tokens" not in calls[0]
     db.reserve_ai_tokens.assert_awaited_once()
-    assert db.reserve_ai_tokens.await_args.kwargs["tokens"] > calls[0]["max_tokens"]
+    assert db.reserve_ai_tokens.await_args.kwargs["tokens"] > calls[0][output_field]
 
 
 async def test_schema_and_repair_feedback_count_towards_input_cap(monkeypatch):
