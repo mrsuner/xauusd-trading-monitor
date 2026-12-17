@@ -44,7 +44,7 @@ async def test_source_boundary_is_independent_of_source_type(monkeypatch, tokens
         assert db.update_translation_skipped.await_args.kwargs["reason"] == "source_token_limit_exceeded"
     else:
         assert len(calls) == 1
-        assert calls[0]["max_tokens"] == (10000 if mode == "full" else 1500)
+        assert calls[0]["max_tokens"] == (10000 if mode == "full" else 4096)
         saved = db.update_translation_result.await_args.kwargs
         assert saved["status"] == ("completed" if mode == "full" else "summary_only")
         if mode == "summary":

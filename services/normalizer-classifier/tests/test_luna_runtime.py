@@ -107,7 +107,7 @@ async def test_openai_classification_uses_bare_model_without_openrouter_fields(m
     assert url == "https://api.openai.com/v1/chat/completions"
     assert headers == {"Content-Type": "application/json", "Authorization": "Bearer openai-key"}
     assert payload["model"] == "gpt-6-luna"
-    assert payload["max_completion_tokens"] == 2048
+    assert payload["max_completion_tokens"] == 4096
     assert payload["reasoning_effort"] == "low"
     assert "temperature" not in payload
     assert "max_tokens" not in payload

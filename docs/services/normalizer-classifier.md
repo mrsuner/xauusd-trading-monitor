@@ -509,6 +509,8 @@ Ollama Cloud 各 Layer 使用 `OLLAMA_CLOUD_CLASSIFICATION_MODEL`／`OLLAMA_CLOU
 
 OpenAI direct 各 Layer 使用 `OPENAI_CLASSIFICATION_MODEL`／`OPENAI_TRANSLATION_MODEL`、各自 timeout 與可選 reasoning effort。`OPENAI_API_KEY` 與 model 必須明確設定；`OPENAI_BASE_URL` 預設 `https://api.openai.com/v1`，可覆寫。若 fallback provider 是 OpenAI，使用同一組 `OPENAI_*` 設定。`OPENAI_MODEL_RESPONSE_FORMAT` 預設 `json_schema`，可改為 `json_object`／`text`／`none`。
 
+OpenAI 的 `max_completion_tokens` 同時計入 reasoning 與可見答案，因此預設 caps 已保留 headroom：`CLASSIFICATION_MAX_OUTPUT_TOKENS=4096`、`SUMMARY_MAX_OUTPUT_TOKENS=4096`（完整翻譯沿用 `TRANSLATION_MAX_OUTPUT_TOKENS=10000`）。這些是上限，不是實際花費。Staging／live smoke 前必須檢查 `ai_model_calls.usage_json.reasoning_tokens` 的占比，並確認沒有 `finish_reason=length`；OpenAI client 會把 `length` 視為失敗，不得以放寬 parser 掩蓋。若 reasoning 吃掉大部分 cap，先調高 cap 或降低 effort，再重新量測。
+
 OpenRouter 解析會拒絕已知非正常 `finish_reason`／refusal，即使 content 是有效 JSON；缺 finish_reason 時保留既有相容行為。
 
 OpenRouter 的 response format 可選 `none`、`json_object`、`json_schema`、`text`；reasoning effort `none` 會轉成 OpenRouter 的 `reasoning.enabled=false`。這些選項不會套用到 Ollama Cloud。OpenRouter 可設定 referer／app title headers；[舊模型測試 prompt](../model-evaluation-openrouter.md) 只供人工評估參考。
@@ -535,6 +537,9 @@ OPENAI_CLASSIFICATION_MODEL=gpt-6-luna
 OPENAI_TRANSLATION_MODEL=gpt-6-luna
 OPENAI_CLASSIFICATION_REASONING_EFFORT=low
 OPENAI_TRANSLATION_REASONING_EFFORT=low
+CLASSIFICATION_MAX_OUTPUT_TOKENS=4096
+SUMMARY_MAX_OUTPUT_TOKENS=4096
+TRANSLATION_MAX_OUTPUT_TOKENS=10000
 ```
 
 `MAX_MODEL_CALLS_PER_RUN` 是開發環境成本保護閥。`0` 表示不限制；設定為 `20` 這類小數字時，worker 本次啟動最多只會對模型發出 20 次分類請求。達到上限後不再 claim 新任務，已進入處理中的任務若遇到上限會回到 `retry` 並延後一小時。這適合 DB reset 後 collector 自動 backfill 大量消息但仍想避免 paid cloud model 無限制消耗。

@@ -97,9 +97,9 @@ def test_compose_passes_provider_settings_to_worker(provider):
     translators = build_translation_model_clients(config)
     assert classifier.api_provider == translators[0].api_provider == provider
     assert classifier.max_input_tokens == translators[0].max_input_tokens == 16000
-    assert classifier.max_output_tokens == 2048
+    assert classifier.max_output_tokens == 4096
     assert translators[0].max_output_tokens == 10000
-    assert translators[0].summary_output_tokens == 1500
+    assert translators[0].summary_output_tokens == 4096
     assert config.translation_full_source_tokens == 2500
     assert config.ai_max_source_tokens == 8000
     assert config.ai_item_token_limit == 30000

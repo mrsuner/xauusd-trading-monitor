@@ -40,7 +40,7 @@ class DigestModelClient
         if ($driver === 'openai') {
             // OpenAI reasoning models reject temperature and require the
             // completion-token cap name; the strict schema also rejects uniqueItems.
-            $payload['max_completion_tokens'] = (int) ($route['max_output_tokens'] ?? 1800);
+            $payload['max_completion_tokens'] = (int) ($route['max_output_tokens'] ?? 4096);
             $effort = trim((string) ($route['reasoning_effort'] ?? ''));
             if ($effort !== '' && $effort !== 'none') {
                 $payload['reasoning_effort'] = $effort;

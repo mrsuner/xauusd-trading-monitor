@@ -104,9 +104,11 @@ class Settings(BaseSettings):
     translation_full_source_tokens: int = Field(default=2500, gt=0, alias="TRANSLATION_FULL_SOURCE_TOKENS")
     ai_max_source_tokens: int = Field(default=8000, gt=0, alias="AI_MAX_SOURCE_TOKENS")
     ai_max_input_tokens: int = Field(default=16000, gt=0, alias="AI_MAX_INPUT_TOKENS")
-    classification_max_output_tokens: int = Field(default=2048, gt=0, alias="CLASSIFICATION_MAX_OUTPUT_TOKENS")
+    # OpenAI max_completion_tokens includes reasoning tokens, so these caps carry
+    # headroom for reasoning_effort=low on top of the visible JSON answer.
+    classification_max_output_tokens: int = Field(default=4096, gt=0, alias="CLASSIFICATION_MAX_OUTPUT_TOKENS")
     translation_max_output_tokens: int = Field(default=10000, gt=0, alias="TRANSLATION_MAX_OUTPUT_TOKENS")
-    summary_max_output_tokens: int = Field(default=1500, gt=0, alias="SUMMARY_MAX_OUTPUT_TOKENS")
+    summary_max_output_tokens: int = Field(default=4096, gt=0, alias="SUMMARY_MAX_OUTPUT_TOKENS")
     ai_item_token_limit: int = Field(default=30000, gt=0, alias="AI_ITEM_TOKEN_LIMIT")
     ai_daily_token_limit: int = Field(default=5000000, gt=0, alias="AI_DAILY_TOKEN_LIMIT")
 

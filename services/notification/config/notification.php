@@ -78,7 +78,8 @@ return [
                 'name' => env('DIGEST_OPENAI_MODEL'),
                 'timeout_seconds' => (int) env('DIGEST_OPENAI_TIMEOUT_SECONDS', 120),
                 'reasoning_effort' => env('DIGEST_OPENAI_REASONING_EFFORT', 'low'),
-                'max_output_tokens' => (int) env('DIGEST_OPENAI_MAX_OUTPUT_TOKENS', 1800),
+                // max_completion_tokens also covers reasoning tokens.
+                'max_output_tokens' => (int) env('DIGEST_OPENAI_MAX_OUTPUT_TOKENS', 4096),
             ],
         ],
     ],
