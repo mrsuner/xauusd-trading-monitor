@@ -3,7 +3,7 @@
 > VPS public API/notification authority: [VPS runbook](../docs/vps-deployment.md).
 > Shared82 uses `docker-compose.shared82.yml` and `.env.shared82.*`; read-only
 > validation is `scripts/vps.sh config`. The dedicated82 configuration is
-> historical. Commands below apply to HomeLab200 only, never VPS82.
+> historical. Commands below apply to HomeLab (`homelab199` / `192.168.1.199`, migrated from `mini200` on 2026-12-22) only, never VPS82.
 本目錄保存 XAUUSD Event Radar 的生產部署相關文件。
 
 V1 部署目標是 HomeLab Docker Compose。所有服務 image 由開發機或 CI build 後推送到 GHCR，HomeLab 只負責 pull image 並啟動。
